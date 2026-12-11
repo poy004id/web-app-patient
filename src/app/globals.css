@@ -1,0 +1,207 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+
+  --bg: #F5F7FB;
+  --surface: #FFFFFF;
+  --surface-muted: #F1F5F9;
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-tertiary: #5B6B80;
+
+  --primary: #005EB5;
+  --primary-pressed: #004C93;
+  --on-primary: #FFFFFF;
+  --primary-container: #E6F0FB;
+  --on-primary-container: #003D78;
+  --brand-start: #005EB5;
+  --brand-navy: #0A3A75;
+  --on-brand: #FFFFFF;
+  --accent: #F2A900;
+
+  --success-text: #147A3A;
+  --success-bg: #E8F5EE;
+  --success-outline: #A5D6A7;
+
+  --warning-text: #B45309;
+  --warning-bg: #FFF4E0;
+  --warning-outline: #FFCC80;
+
+  --danger-text: #C62828;
+  --danger-bg: #FDECEC;
+  --danger-outline: #EF9A9A;
+
+  --info-text: #005EB5;
+  --info-bg: #E6F0FB;
+  --info-outline: #BFDBFE;
+
+  --elevation-1: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --elevation-2: 0 8px 24px rgba(15, 23, 42, 0.12);
+
+  accent-color: var(--primary);
+}
+
+html.light {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --bg: #0B1220;
+  --surface: #131C2B;
+  --surface-muted: #1B2638;
+  --border: #263247;
+  --border-strong: #34425A;
+  --text-primary: #E6EBF2;
+  --text-secondary: #A9B4C4;
+  --text-tertiary: #8693A6;
+
+  --primary: #7DB3F5;
+  --primary-pressed: #5C9CEB;
+  --on-primary: #08213F;
+  --primary-container: #12305A;
+  --on-primary-container: #CFE2FB;
+  --brand-start: #0E3A70;
+  --brand-navy: #0A1F3D;
+  --on-brand: #FFFFFF;
+  --accent: #F2A900;
+
+  --success-text: #5FD08F;
+  --success-bg: #10301F;
+  --success-outline: #4CAF50;
+
+  --warning-text: #F2B35A;
+  --warning-bg: #352410;
+  --warning-outline: #FFA000;
+
+  --danger-text: #F4877F;
+  --danger-bg: #3A1717;
+  --danger-outline: #CF6679;
+
+  --info-text: #90CAF9;
+  --info-bg: #003258;
+  --info-outline: #1976D2;
+
+  --elevation-1: none;
+  --elevation-2: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+
+  --color-primary: var(--primary);
+  --color-primary-pressed: var(--primary-pressed);
+  --color-on-primary: var(--on-primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-brand-start: var(--brand-start);
+  --color-brand-navy: var(--brand-navy);
+  --color-on-brand: var(--on-brand);
+
+  --color-success-text: var(--success-text);
+  --color-success-bg: var(--success-bg);
+  --color-success-outline: var(--success-outline);
+
+  --color-warning-text: var(--warning-text);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-outline: var(--warning-outline);
+
+  --color-danger-text: var(--danger-text);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-outline: var(--danger-outline);
+
+  --color-info-text: var(--info-text);
+  --color-info-bg: var(--info-bg);
+  --color-info-outline: var(--info-outline);
+
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Accessible focus ring (WCAG 2.4.7) */
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Visually hidden utility with focus-within opt-out for skip links */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Native <dialog> modal scroll containment (no overflow:hidden on body) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.brand-gradient {
+  background-image: linear-gradient(135deg, var(--brand-start) 0%, var(--brand-navy) 100%);
+}
+
+.card-e1 {
+  box-shadow: var(--elevation-1);
+}
+
+html.dark .card-e1 {
+  border: 1px solid var(--border);
+}
+
+/* Printable digital ticket rules */
+@media print {
+  header,
+  nav,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  main {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .print-ticket {
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}
