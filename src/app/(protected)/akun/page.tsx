@@ -55,9 +55,14 @@ export default function AkunPage() {
   const patients = patientsQuery.data ?? [];
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[24px] leading-8 font-bold text-text-primary">Akun & Pasien</h1>
+        <div>
+          <h1 className="text-[24px] leading-8 font-bold text-text-primary">Akun &amp; Pasien Keluarga</h1>
+          <p className="text-[14px] text-text-secondary">
+            Kelola profil pemilik akun, daftar nomor rekam medis keluarga, dan preferensi tampilan web.
+          </p>
+        </div>
         <AppButton
           variant="tonal"
           size="md"
@@ -68,8 +73,10 @@ export default function AkunPage() {
         </AppButton>
       </div>
 
-      {/* Account Identity Card */}
-      <Card elevation="e1" className="space-y-3 p-5">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        {/* Left Column: Account Profile, Theme & Sign Out */}
+        <div className="space-y-4 lg:col-span-4">
+          <Card elevation="e1" className="space-y-3 p-5">
         {sessionLoading ? (
           <Skeleton className="h-16 w-full" />
         ) : (
@@ -87,10 +94,49 @@ export default function AkunPage() {
             <StatusChip tone="success">Aktif</StatusChip>
           </div>
         )}
-      </Card>
+          </Card>
 
-      {/* Linked Patients Section */}
-      <section className="space-y-3" aria-labelledby="linked-patients-heading">
+          {/* Tri-state Theme Preference */}
+          <Card className="space-y-3">
+            <div className="flex items-center gap-2">
+              {theme === 'dark' ? (
+                <Moon className="h-5 w-5 text-primary" aria-hidden="true" />
+              ) : theme === 'light' ? (
+                <Sun className="h-5 w-5 text-primary" aria-hidden="true" />
+              ) : (
+                <Monitor className="h-5 w-5 text-primary" aria-hidden="true" />
+              )}
+              <h2 className="text-[16px] leading-6 font-semibold text-text-primary">Tema tampilan</h2>
+            </div>
+            <SegmentedControl<'system' | 'light' | 'dark'>
+              ariaLabel="Pilih mode tema tampilan"
+              options={[
+                { value: 'system', label: 'Sistem' },
+                { value: 'light', label: 'Terang' },
+                { value: 'dark', label: 'Gelap' },
+              ]}
+              value={(theme as 'system' | 'light' | 'dark') || 'system'}
+              onChange={(val) => setTheme(val)}
+            />
+          </Card>
+
+          <Card>
+            <AppButton
+              variant="danger"
+              fullWidth
+              leftIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => setLogoutDialogOpen(true)}
+            >
+              Keluar dari Akun
+            </AppButton>
+          </Card>
+        </div>
+
+        {/* Right Column: Linked Patients Grid */}
+        <section
+          className="space-y-3 lg:col-span-8"
+          aria-labelledby="linked-patients-heading"
+        >
         <div className="flex items-center justify-between">
           <h2 id="linked-patients-heading" className="text-[17px] leading-6 font-semibold text-text-primary">
             Pasien tertaut ({patients.length})
@@ -119,7 +165,7 @@ export default function AkunPage() {
             }
           />
         ) : (
-          <ul role="list" className="space-y-3">
+          <ul role="list" className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {patients.map((p) => {
               const displayName = p.name || p.person_nm || 'Pasien';
               const rm = p.rm_number || p.mrn || p.no_rm;
@@ -159,43 +205,8 @@ export default function AkunPage() {
             })}
           </ul>
         )}
-      </section>
-
-      {/* Tri-state Theme Preference (design-system.md §12 & dark-mode-toggle) */}
-      <Card className="space-y-3">
-        <div className="flex items-center gap-2">
-          {theme === 'dark' ? (
-            <Moon className="h-5 w-5 text-primary" aria-hidden="true" />
-          ) : theme === 'light' ? (
-            <Sun className="h-5 w-5 text-primary" aria-hidden="true" />
-          ) : (
-            <Monitor className="h-5 w-5 text-primary" aria-hidden="true" />
-          )}
-          <h2 className="text-[16px] leading-6 font-semibold text-text-primary">Tema tampilan</h2>
-        </div>
-        <SegmentedControl<'system' | 'light' | 'dark'>
-          ariaLabel="Pilih mode tema tampilan"
-          options={[
-            { value: 'system', label: 'Ikuti sistem' },
-            { value: 'light', label: 'Terang' },
-            { value: 'dark', label: 'Gelap' },
-          ]}
-          value={(theme as 'system' | 'light' | 'dark') || 'system'}
-          onChange={(val) => setTheme(val)}
-        />
-      </Card>
-
-      {/* Destructive Sign-out with confirmation sheet */}
-      <Card>
-        <AppButton
-          variant="danger"
-          fullWidth
-          leftIcon={<LogOut className="h-4 w-4" aria-hidden="true" />}
-          onClick={() => setLogoutDialogOpen(true)}
-        >
-          Keluar dari Akun
-        </AppButton>
-      </Card>
+        </section>
+      </div>
 
       <LinkExistingPatientDialog
         open={linkDialogOpen}

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import React from 'react';
+import React, { Suspense } from 'react';
 import { DoctorDirectoryClient } from '@/components/schedule/DoctorDirectoryClient';
 import { serverPublicFetch } from '@/lib/bff/upstream';
 import type { DoctorMenu, Organization, ScheduleRangeResponse } from '@/lib/api/types';
@@ -28,11 +28,13 @@ export default async function JadwalDokterPage() {
         </p>
       </div>
 
-      <DoctorDirectoryClient
-        initialClinics={clinicsRes.data ?? []}
-        initialDoctors={doctorsRes.data ?? []}
-        initialWeek={weekRes.data}
-      />
+      <Suspense>
+        <DoctorDirectoryClient
+          initialClinics={clinicsRes.data ?? []}
+          initialDoctors={doctorsRes.data ?? []}
+          initialWeek={weekRes.data}
+        />
+      </Suspense>
     </div>
   );
 }

@@ -262,7 +262,8 @@ function DaftarPeriksaWizard() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+      <div className="space-y-5 lg:col-span-8">
       {/* Header & Accessible Multi-Page Progress Stepper */}
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
@@ -841,6 +842,63 @@ function DaftarPeriksaWizard() {
         onClose={() => setLinkDialogOpen(false)}
         onLinked={(newPid) => setPatientId(String(newPid))}
       />
+      </div>
+
+      {/* RIGHT STICKY LIVE SUMMARY PANEL (Desktop 2-Column Web Wizard Pattern) */}
+      <aside className="hidden lg:sticky lg:top-20 lg:col-span-4 lg:block">
+        <Card elevation="e1" className="space-y-4 p-5">
+          <div className="border-b border-border pb-3">
+            <p className="text-[12px] font-semibold uppercase tracking-wider text-text-tertiary">
+              Ringkasan Pendaftaran
+            </p>
+            <h2 className="mt-0.5 text-[17px] leading-6 font-bold text-text-primary">
+              Daftar Periksa Rawat Jalan
+            </h2>
+          </div>
+
+          <dl className="space-y-3.5 text-[14px]">
+            <div>
+              <dt className="text-[12px] font-medium text-text-secondary">1. Pasien</dt>
+              <dd className="mt-0.5 font-bold text-text-primary break-words">
+                {selectedPatient
+                  ? selectedPatient.name || selectedPatient.person_nm
+                  : 'Belum dipilih'}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-[12px] font-medium text-text-secondary">2. Penjamin</dt>
+              <dd className="mt-0.5 font-semibold text-text-primary">
+                {step >= 1
+                  ? payer === 'bpjs'
+                    ? 'BPJS Kesehatan'
+                    : 'Umum / Bayar Sendiri'
+                  : 'Menunggu pilihan'}
+              </dd>
+              {payer === 'bpjs' && referral ? (
+                <dd className="mt-1 text-[12px] text-text-secondary">
+                  Poli Rujukan: <strong className="text-text-primary">{referral.poliNama}</strong>
+                </dd>
+              ) : null}
+            </div>
+
+            <div>
+              <dt className="text-[12px] font-medium text-text-secondary">3. Jadwal &amp; Poliklinik</dt>
+              <dd className="mt-0.5 text-[13px] text-text-primary">
+                {presetData
+                  ? `${presetData.schedule.dr_nm} (${formatCardDate(presetData.selectedDate)})`
+                  : selectedDay && step >= 2
+                    ? `Tanggal terpilih: ${formatCardDate(selectedDay.date)}`
+                    : 'Pilih pada langkah 3'}
+              </dd>
+            </div>
+          </dl>
+
+          <div className="rounded-xl bg-surface-muted p-3 text-[12px] leading-4 text-text-secondary">
+            Nomor antrean poliklinik dan kode booking akan diterbitkan otomatis setelah Anda meninjau halaman konfirmasi.
+          </div>
+        </Card>
+      </aside>
     </div>
   );
 }
