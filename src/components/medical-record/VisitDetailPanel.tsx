@@ -412,6 +412,7 @@ export function VisitDetailPanel({
         onClose={() => setLightboxOrderId(null)}
         title={lightboxTitle}
         images={radImagesQuery.data ?? []}
+        loading={radImagesQuery.isFetching}
       />
     </div>
   );

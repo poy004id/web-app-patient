@@ -6,6 +6,7 @@ import { Phone } from 'lucide-react';
 import { AppButton, AlertBanner, Card } from '@/components/ui/Primitives';
 import { ApiError, bffFetch } from '@/lib/api/client';
 import { normalizeIndonesianPhone } from '@/lib/utils/mask';
+import { sanitizeNextPath } from '@/lib/utils/navigation';
 import { getGoogleWebFirebaseIdToken, isFirebaseConfigured } from '@/lib/firebase/client';
 import { useInvalidateSession } from '@/lib/hooks/useSession';
 import { useToast } from '@/components/providers/Providers';
@@ -13,7 +14,7 @@ import { useToast } from '@/components/providers/Providers';
 function MasukForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get('next') || '/';
+  const nextPath = sanitizeNextPath(searchParams.get('next'));
   const invalidateSession = useInvalidateSession();
   const { showToast } = useToast();
 

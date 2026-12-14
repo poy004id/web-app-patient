@@ -197,6 +197,7 @@ export function DiagnosticDetailPanel({ orderId }: { orderId: string }) {
         onClose={() => setGalleryOpen(false)}
         title={radResult?.exam_name || orderInfo.exam_name || 'Citra Radiologi'}
         images={radImagesQuery.data ?? []}
+        loading={radImagesQuery.isFetching}
       />
     </div>
   );

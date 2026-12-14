@@ -7,13 +7,14 @@ import { ArrowLeft } from 'lucide-react';
 import { AppButton, AlertBanner, Card } from '@/components/ui/Primitives';
 import { bffFetch } from '@/lib/api/client';
 import { normalizeIndonesianPhone } from '@/lib/utils/mask';
+import { sanitizeNextPath } from '@/lib/utils/navigation';
 import { useToast } from '@/components/providers/Providers';
 
 function LupaPinContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const step = searchParams.get('step') === 'reset' ? 'reset' : 'request';
-  const nextPath = searchParams.get('next') || '/';
+  const nextPath = sanitizeNextPath(searchParams.get('next'));
   const initialPhone = searchParams.get('phone') || '';
   const { showToast } = useToast();
 

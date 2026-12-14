@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AppButton, AlertBanner, Card } from '@/components/ui/Primitives';
 import { bffFetch } from '@/lib/api/client';
 import { useInvalidateSession } from '@/lib/hooks/useSession';
+import { sanitizeNextPath } from '@/lib/utils/navigation';
 import { useToast } from '@/components/providers/Providers';
 
 function DaftarForm() {
@@ -12,7 +13,7 @@ function DaftarForm() {
   const searchParams = useSearchParams();
   const mode = searchParams.get('mode'); // 'setup-pin' after Google sign-in, otherwise full register
   const isSetupPinOnly = mode === 'setup-pin';
-  const nextPath = searchParams.get('next') || '/';
+  const nextPath = sanitizeNextPath(searchParams.get('next'));
   const phoneParam = searchParams.get('phone') || '';
 
   const invalidateSession = useInvalidateSession();

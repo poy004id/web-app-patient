@@ -74,6 +74,15 @@ function DaftarPeriksaWizard() {
   const [gateBlockedOpen, setGateBlockedOpen] = useState(false);
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
 
+  // Switching patient MUST reset any previously chosen BPJS referral & billing gate state
+  const handleSelectPatient = (nextPatientId: string) => {
+    if (String(nextPatientId) !== String(patientId)) {
+      setReferral(null);
+      setGateBlockedOpen(false);
+    }
+    setPatientId(nextPatientId);
+  };
+
   // Step 3 schedule state
   const [scheduleMode, setScheduleMode] = useState<'poli' | 'dokter'>('poli');
   const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
@@ -367,7 +376,7 @@ function DaftarPeriksaWizard() {
                   Poli Rujukan: <strong className="text-text-primary">{referral.poliNama}</strong>
                 </p>
               ) : null}
-              {presetData ? (
+              {presetData && payer === 'umum' ? (
                 <p>
                   Jadwal:{' '}
                   <strong className="text-text-primary">
@@ -448,7 +457,7 @@ function DaftarPeriksaWizard() {
                       key={idStr}
                       type="button"
                       disabled={disabled}
-                      onClick={() => setPatientId(idStr)}
+                      onClick={() => handleSelectPatient(idStr)}
                       className="block w-full text-left cursor-pointer disabled:cursor-not-allowed"
                     >
                       <Card
@@ -543,9 +552,13 @@ function DaftarPeriksaWizard() {
           </Card>
         ) : (
           <div className="space-y-4">
-            {presetData ? (
+            {presetData && payer === 'umum' ? (
               <AlertBanner tone="info" title="Jadwal telah dipilih dari direktori">
                 {presetData.schedule.dr_nm} · {presetData.schedule.clinic_nm} ({formatCardDate(presetData.selectedDate)})
+              </AlertBanner>
+            ) : presetData && payer === 'bpjs' ? (
+              <AlertBanner tone="info" title="Penyesuaian jadwal BPJS Kesehatan">
+                Karena Anda memilih BPJS Kesehatan, dokter dan jadwal akan dipilih sesuai poliklinik pada surat rujukan Anda.
               </AlertBanner>
             ) : null}
 
@@ -895,7 +908,7 @@ function DaftarPeriksaWizard() {
       <LinkExistingPatientDialog
         open={linkDialogOpen}
         onClose={() => setLinkDialogOpen(false)}
-        onLinked={(newPid) => setPatientId(String(newPid))}
+        onLinked={(newPid) => handleSelectPatient(String(newPid))}
       />
       </div>
 
@@ -940,7 +953,7 @@ function DaftarPeriksaWizard() {
             <div>
               <dt className="text-[12px] font-medium text-text-secondary">3. Jadwal &amp; Poliklinik</dt>
               <dd className="mt-0.5 text-[13px] text-text-primary">
-                {presetData
+                {presetData && payer === 'umum'
                   ? `${presetData.schedule.dr_nm} (${formatCardDate(presetData.selectedDate)})`
                   : selectedDay && step >= 2
                     ? `Tanggal terpilih: ${formatCardDate(selectedDay.date)}`

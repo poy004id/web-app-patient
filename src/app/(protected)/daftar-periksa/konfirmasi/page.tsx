@@ -164,11 +164,13 @@ export default function KonfirmasiDaftarPeriksaPage() {
     return payload;
   };
 
-  // Run Preflight automatically once draft & payplan are ready
+  // Run Preflight automatically once draft, payplan, and valid WhatsApp number are ready
   useEffect(() => {
     if (!draft || payplansQuery.isLoading) return;
     const basePayload = buildBasePayload();
-    if (!basePayload || !basePayload.wa_number) return;
+    if (!basePayload || !basePayload.wa_number || basePayload.wa_number.replace(/\D/g, '').length < 10) {
+      return;
+    }
 
     let cancelled = false;
     const run = async () => {
@@ -194,13 +196,13 @@ export default function KonfirmasiDaftarPeriksaPage() {
       }
     };
 
-    const timer = setTimeout(() => void run(), 350);
+    const timer = setTimeout(() => void run(), 500);
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft, resolvedPayplan.payplan_id, resolvedPayplan.payplan_parent_id]);
+  }, [draft, resolvedPayplan.payplan_id, resolvedPayplan.payplan_parent_id, waInput]);
 
   const executeSubmit = async (payloadToSubmit: Record<string, any>) => {
     if (!draft) return;
@@ -296,7 +298,7 @@ export default function KonfirmasiDaftarPeriksaPage() {
         setPendingPayload(payloadToSubmit);
         await bffFetch('/auth/send-otp', {
           method: 'POST',
-          body: { phone: payloadToSubmit.wa_number, purpose: 'booking_verify' },
+          body: { phone: payloadToSubmit.wa_number, purpose: 'verify_phone' },
         }).catch(() => null);
         setOtpCode('');
         setOtpError(null);
@@ -346,7 +348,7 @@ export default function KonfirmasiDaftarPeriksaPage() {
         body: {
           phone: pendingPayload.wa_number,
           otp: code,
-          purpose: 'booking_verify',
+          purpose: 'verify_phone',
         },
       });
       setOtpModalOpen(false);

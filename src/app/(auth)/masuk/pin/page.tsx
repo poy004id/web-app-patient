@@ -7,6 +7,7 @@ import { ArrowLeft, Eye, EyeOff, Lock } from 'lucide-react';
 import { AppButton, AlertBanner, Card } from '@/components/ui/Primitives';
 import { ApiError, bffFetch } from '@/lib/api/client';
 import { maskPhone } from '@/lib/utils/mask';
+import { sanitizeNextPath } from '@/lib/utils/navigation';
 import { useInvalidateSession } from '@/lib/hooks/useSession';
 import { useToast } from '@/components/providers/Providers';
 
@@ -14,7 +15,7 @@ function PinLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const phone = searchParams.get('phone') || '';
-  const nextPath = searchParams.get('next') || '/';
+  const nextPath = sanitizeNextPath(searchParams.get('next'));
   const invalidateSession = useInvalidateSession();
   const { showToast } = useToast();
 

@@ -44,6 +44,7 @@ export function BillingDetailPanel({
 
   const [timeLeft, setTimeLeft] = useState('');
   const [isTimeLow, setIsTimeLow] = useState(false);
+  const [expiredForUuid, setExpiredForUuid] = useState<string | null>(null);
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const [checkingManual, setCheckingManual] = useState(false);
 
@@ -61,8 +62,9 @@ export function BillingDetailPanel({
   const isQrisExpired = Boolean(
     billing &&
       billing.type === 'qris' &&
-      billing.due_date &&
-      dayjs().isAfter(parseDbDate(billing.due_date) || dayjs(billing.due_date)),
+      (expiredForUuid === uuid ||
+        (billing.due_date &&
+          dayjs().isAfter(parseDbDate(billing.due_date) || dayjs(billing.due_date)))),
   );
   const isTelemedicineBill = billing?.billing_category === 'telemedicine';
   const shouldPoll = Boolean(billing && !isPaid && !isQrisExpired);
@@ -101,6 +103,7 @@ export function BillingDetailPanel({
       setIsTimeLow(diff < TIME_LOW_SECONDS);
       if (diff <= 0) {
         setTimeLeft('00:00:00');
+        setExpiredForUuid(uuid);
         return;
       }
       setTimeLeft(
@@ -110,7 +113,7 @@ export function BillingDetailPanel({
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [billing?.due_date, isPaid, isQrisExpired]);
+  }, [billing?.due_date, isPaid, isQrisExpired, uuid]);
 
   const instructionsQuery = useQuery<PaymentInstructionGroup[]>({
     queryKey: ['billing', 'instructions', billing?.type || type, billing?.bic || ''],

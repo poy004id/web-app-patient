@@ -1,12 +1,13 @@
+import React, { Suspense } from 'react';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { COOKIE_ACCESS_TOKEN, COOKIE_REFRESH_TOKEN } from '@/lib/bff/cookies';
+import { AuthRedirectGuard } from '@/components/auth/AuthRedirectGuard';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Server-side auth boundary for all protected routes (/daftar-periksa, /agenda, /akun).
- * Prevents rendering or caching any private UI when no session cookies are present.
+ * Server-side auth boundary for all protected routes (/daftar-periksa, /agenda, /tagihan, /rekam-medis, /akun).
+ * When no session cookies exist, never renders protected children and redirects while preserving `?next=`.
  */
 export default async function ProtectedLayout({
   children,
@@ -19,7 +20,11 @@ export default async function ProtectedLayout({
     Boolean(cookieStore.get(COOKIE_REFRESH_TOKEN)?.value);
 
   if (!hasSession) {
-    redirect('/masuk');
+    return (
+      <Suspense>
+        <AuthRedirectGuard />
+      </Suspense>
+    );
   }
 
   return <>{children}</>;

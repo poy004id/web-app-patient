@@ -6,6 +6,7 @@ import {
 } from '@/lib/utils/appointmentRules';
 import { getConsentTemplateCode } from '@/lib/utils/booking';
 import { maskEmail, maskNik, maskPhone, maskRm, normalizeIndonesianPhone } from '@/lib/utils/mask';
+import { sanitizeNextPath } from '@/lib/utils/navigation';
 
 describe('Hospital BPJS & Appointment SOP Rules', () => {
   const today = '2026-12-11';
@@ -82,5 +83,13 @@ describe('UU PDP Masking & Indonesian Phone Normalization', () => {
     expect(normalizeIndonesianPhone('0812-3456-7890')).toBe('+6281234567890');
     expect(normalizeIndonesianPhone('81234567890')).toBe('+6281234567890');
     expect(normalizeIndonesianPhone('+62 812 3456 7890')).toBe('+6281234567890');
+  });
+
+  it('prevents open redirects via sanitizeNextPath', () => {
+    expect(sanitizeNextPath('/daftar-periksa?preset=true')).toBe('/daftar-periksa?preset=true');
+    expect(sanitizeNextPath('https://evil.example.com')).toBe('/');
+    expect(sanitizeNextPath('//evil.example.com/phish')).toBe('/');
+    expect(sanitizeNextPath('/\\evil.example.com')).toBe('/');
+    expect(sanitizeNextPath(null)).toBe('/');
   });
 });

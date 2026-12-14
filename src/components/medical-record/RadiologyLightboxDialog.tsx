@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Loader2, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 import { AppButton } from '@/components/ui/Primitives';
 import { getBffUrl } from '@/lib/api/client';
@@ -27,11 +27,13 @@ export function RadiologyLightboxDialog({
   onClose,
   title,
   images,
+  loading = false,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   images: string[];
+  loading?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const [zoom, setZoom] = useState(1);
@@ -111,7 +113,12 @@ export function RadiologyLightboxDialog({
 
         {/* Image viewport with strict overflow containment (medical-record-ehr SKILL.md §4) */}
         <div className="relative flex min-h-[360px] max-h-[65dvh] items-center justify-center overflow-auto rounded-2xl border border-border bg-slate-950 p-4">
-          {currentSrc ? (
+          {loading ? (
+            <div className="flex flex-col items-center gap-3 text-slate-300">
+              <Loader2 className="h-8 w-8 animate-spin" aria-hidden="true" />
+              <p className="text-[14px]">Memuat citra radiologi...</p>
+            </div>
+          ) : currentSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={currentSrc}

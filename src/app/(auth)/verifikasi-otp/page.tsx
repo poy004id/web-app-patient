@@ -8,6 +8,7 @@ import { AppButton, Card } from '@/components/ui/Primitives';
 import { OtpSingleInput } from '@/components/auth/OtpSingleInput';
 import { bffFetch } from '@/lib/api/client';
 import { maskPhone } from '@/lib/utils/mask';
+import { sanitizeNextPath } from '@/lib/utils/navigation';
 import { useToast } from '@/components/providers/Providers';
 
 function VerifikasiOtpContent() {
@@ -15,7 +16,7 @@ function VerifikasiOtpContent() {
   const searchParams = useSearchParams();
   const phone = searchParams.get('phone') || '';
   const purpose = searchParams.get('purpose') || 'register';
-  const nextPath = searchParams.get('next') || '/';
+  const nextPath = sanitizeNextPath(searchParams.get('next'));
   const initialCooldown = Number(searchParams.get('cooldown') || 60);
   const { showToast } = useToast();
 
