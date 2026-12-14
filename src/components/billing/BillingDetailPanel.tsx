@@ -48,13 +48,15 @@ export function BillingDetailPanel({
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const [checkingManual, setCheckingManual] = useState(false);
 
+  const safeType: 'qris' | 'va' = type === 'va' ? 'va' : 'qris';
+
   const detailQuery = useQuery<BillingDetail>({
-    queryKey: ['billing', 'detail', uuid, type],
+    queryKey: ['billing', 'detail', uuid, safeType],
     queryFn: () =>
       bffFetch<BillingDetail>(`/patient/billing/${encodeURIComponent(uuid)}/detail`, {
-        params: { type },
+        params: { type: safeType },
       }),
-    enabled: Boolean(uuid && type),
+    enabled: Boolean(uuid && safeType),
   });
 
   const billing = detailQuery.data;

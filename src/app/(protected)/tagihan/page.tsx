@@ -20,6 +20,16 @@ import type { BillingListItem, BillingListResponse, LinkedPatient } from '@/lib/
 import { extractNumericPatientId } from '@/lib/utils/booking';
 import { formatCardDate, formatRupiah } from '@/lib/utils/format';
 
+function resolveBillingPaymentType(item: BillingListItem): 'qris' | 'va' {
+  if (item.payment_method === 'qris' || item.payment_method === 'va') {
+    return item.payment_method;
+  }
+  if (item.type === 'qris' || item.type === 'va') {
+    return item.type;
+  }
+  return item.va_number ? 'va' : 'qris';
+}
+
 export default function TagihanPage() {
   const router = useRouter();
   const [status, setStatus] = useState<'unpaid' | 'paid'>('unpaid');
@@ -55,7 +65,7 @@ export default function TagihanPage() {
       return selectedBill;
     }
     if (items[0]) {
-      return { uuid: items[0].uuid, type: items[0].type };
+      return { uuid: items[0].uuid, type: resolveBillingPaymentType(items[0]) };
     }
     return null;
   }, [items, selectedBill]);
@@ -72,11 +82,12 @@ export default function TagihanPage() {
   );
 
   const handleSelectBill = (item: BillingListItem) => {
+    const paymentType = resolveBillingPaymentType(item);
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-      router.push(`/tagihan/${encodeURIComponent(item.uuid)}?type=${item.type}`);
+      router.push(`/tagihan/${encodeURIComponent(item.uuid)}?type=${paymentType}`);
       return;
     }
-    setSelectedBill({ uuid: item.uuid, type: item.type });
+    setSelectedBill({ uuid: item.uuid, type: paymentType });
   };
 
   return (
@@ -228,7 +239,9 @@ export default function TagihanPage() {
                               {isPaidItem ? 'Lunas' : 'Belum dibayar'}
                             </StatusChip>
                             <StatusChip tone="info">
-                              {item.type === 'qris' ? 'QRIS' : item.bank_name || 'VA'}
+                              {resolveBillingPaymentType(item) === 'qris'
+                                ? 'QRIS'
+                                : item.bank_name || 'VA'}
                             </StatusChip>
                           </div>
                           <p className="line-clamp-2 text-[15px] leading-5 font-bold text-text-primary">

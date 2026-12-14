@@ -239,7 +239,9 @@ export interface BillingSummary {
 
 export interface BillingListItem {
   uuid: string;
-  type: 'qris' | 'va';
+  /** Service category (e.g. 'rajal', 'ranap') or legacy payment method ('qris' | 'va') */
+  type?: 'qris' | 'va' | string;
+  payment_method?: 'qris' | 'va';
   billing_id: string;
   billing_category?: string;
   billing_info?: string;
