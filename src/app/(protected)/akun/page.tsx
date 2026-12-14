@@ -20,6 +20,7 @@ import { bffFetch } from '@/lib/api/client';
 import type { LinkedPatient } from '@/lib/api/types';
 import { useSession } from '@/lib/hooks/useSession';
 import { maskEmail, maskPhone, maskRm } from '@/lib/utils/mask';
+import { clearPinVerification } from '@/lib/utils/pinStepUp';
 import { useToast } from '@/components/providers/Providers';
 
 export default function AkunPage() {
@@ -42,6 +43,7 @@ export default function AkunPage() {
     setLoggingOut(true);
     try {
       await bffFetch('/auth/logout', { method: 'POST', unwrap: false });
+      clearPinVerification();
       qc.clear();
       showToast('Anda telah keluar dari akun.', 'info');
       router.replace('/');

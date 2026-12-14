@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   canRescheduleAppointment,
   canSelfCancelAppointment,
@@ -7,6 +7,12 @@ import {
 import { getConsentTemplateCode } from '@/lib/utils/booking';
 import { maskEmail, maskNik, maskPhone, maskRm, normalizeIndonesianPhone } from '@/lib/utils/mask';
 import { sanitizeNextPath } from '@/lib/utils/navigation';
+import {
+  clearPinVerification,
+  isPinVerified,
+  markPinVerified,
+  PIN_STEPUP_TTL_MS,
+} from '@/lib/utils/pinStepUp';
 
 describe('Hospital BPJS & Appointment SOP Rules', () => {
   const today = '2026-12-11';
@@ -91,5 +97,38 @@ describe('UU PDP Masking & Indonesian Phone Normalization', () => {
     expect(sanitizeNextPath('//evil.example.com/phish')).toBe('/');
     expect(sanitizeNextPath('/\\evil.example.com')).toBe('/');
     expect(sanitizeNextPath(null)).toBe('/');
+  });
+});
+
+describe('Smart Step-Up PIN Verification Window', () => {
+  it('stays valid for 15 minutes, expires automatically, and clears on logout', () => {
+    const store = new Map<string, string>();
+    const mockStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+      removeItem: (k: string) => {
+        store.delete(k);
+      },
+    };
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('sessionStorage', mockStorage);
+
+    try {
+      const t0 = 1_700_000_000_000;
+      expect(isPinVerified(t0)).toBe(false);
+
+      markPinVerified(t0);
+      expect(isPinVerified(t0 + 1_000)).toBe(true);
+      expect(isPinVerified(t0 + PIN_STEPUP_TTL_MS - 1)).toBe(true);
+      expect(isPinVerified(t0 + PIN_STEPUP_TTL_MS)).toBe(false);
+
+      markPinVerified(t0);
+      clearPinVerification();
+      expect(isPinVerified(t0 + 1_000)).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 import { AppButton } from '@/components/ui/Primitives';
 import { SESSION_EXPIRED_EVENT } from '@/lib/api/events';
+import { clearPinVerification } from '@/lib/utils/pinStepUp';
 
 interface ToastItem {
   id: number;
@@ -53,6 +54,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const onExpired = () => {
+      clearPinVerification();
       queryClient.clear();
       setSessionExpiredOpen(true);
     };

@@ -8,6 +8,7 @@ import { AppButton, AlertBanner, Card } from '@/components/ui/Primitives';
 import { ApiError, bffFetch } from '@/lib/api/client';
 import { maskPhone } from '@/lib/utils/mask';
 import { sanitizeNextPath } from '@/lib/utils/navigation';
+import { markPinVerified } from '@/lib/utils/pinStepUp';
 import { useInvalidateSession } from '@/lib/hooks/useSession';
 import { useToast } from '@/components/providers/Providers';
 
@@ -51,6 +52,7 @@ function PinLoginForm() {
         unwrap: false,
       });
       await invalidateSession();
+      markPinVerified();
       showToast('Berhasil masuk.', 'success');
       router.replace(nextPath);
     } catch (err) {

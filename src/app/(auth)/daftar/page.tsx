@@ -6,6 +6,7 @@ import { AppButton, AlertBanner, Card } from '@/components/ui/Primitives';
 import { bffFetch } from '@/lib/api/client';
 import { useInvalidateSession } from '@/lib/hooks/useSession';
 import { sanitizeNextPath } from '@/lib/utils/navigation';
+import { markPinVerified } from '@/lib/utils/pinStepUp';
 import { useToast } from '@/components/providers/Providers';
 
 function DaftarForm() {
@@ -51,6 +52,7 @@ function DaftarForm() {
           body: { pin },
         });
         await invalidateSession();
+        markPinVerified();
         showToast('PIN keamanan berhasil disimpan.', 'success');
         router.replace(nextPath);
         return;
@@ -89,6 +91,7 @@ function DaftarForm() {
       }
 
       await invalidateSession();
+      markPinVerified();
       showToast('Pendaftaran akun berhasil. Silakan tautkan nomor rekam medis Anda.', 'success');
       router.replace(nextPath === '/' ? '/akun' : nextPath);
     } catch (err) {
