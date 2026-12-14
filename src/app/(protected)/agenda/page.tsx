@@ -14,7 +14,6 @@ import {
   Copy,
   ExternalLink,
   MapPin,
-  Printer,
   ShieldCheck,
   Stethoscope,
   Trash2,
@@ -320,14 +319,6 @@ export default function AgendaPage() {
                     </h2>
                   </div>
                   <div className="no-print flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => window.print()}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/15 px-3.5 text-[13px] font-semibold text-white hover:bg-white/25 cursor-pointer"
-                    >
-                      <Printer className="h-4 w-4" aria-hidden="true" />
-                      <span>Cetak PDF</span>
-                    </button>
                     <Link
                       href={`/agenda/${encodeURIComponent(activeKey)}`}
                       aria-label="Buka halaman tiket penuh"

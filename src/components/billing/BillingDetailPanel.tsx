@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Clock,
   Copy,
-  Printer,
   RefreshCw,
 } from 'lucide-react';
 import {
@@ -181,18 +180,6 @@ export function BillingDetailPanel({
               Pasien: <strong className="text-text-primary">{billing.patient_name || '-'}</strong>
             </p>
           </div>
-
-          {isPaid ? (
-            <AppButton
-              variant="tonal"
-              size="md"
-              className="no-print"
-              leftIcon={<Printer className="h-4 w-4" aria-hidden="true" />}
-              onClick={() => window.print()}
-            >
-              Cetak Bukti Bayar
-            </AppButton>
-          ) : null}
         </div>
 
         {/* Payment Surface: Paid Banner OR Local QRIS OR Virtual Account */}

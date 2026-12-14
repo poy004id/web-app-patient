@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Activity, FileText, Image as ImageIcon, Pill, Printer, Stethoscope } from 'lucide-react';
+import { Activity, FileText, Image as ImageIcon, Pill, Stethoscope } from 'lucide-react';
 import {
   AppButton,
   Card,
@@ -115,16 +115,6 @@ export function VisitDetailPanel({
                 : ''}
             </p>
           </div>
-
-          <AppButton
-            variant="tonal"
-            size="md"
-            className="no-print"
-            leftIcon={<Printer className="h-4 w-4" aria-hidden="true" />}
-            onClick={() => window.print()}
-          >
-            Cetak Resume
-          </AppButton>
         </div>
 
         {/* Diagnosis Block (ICD format [Code] Name) */}

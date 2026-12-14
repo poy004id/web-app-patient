@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { FlaskConical, Image as ImageIcon, Printer } from 'lucide-react';
+import { FlaskConical, Image as ImageIcon } from 'lucide-react';
 import {
   AppButton,
   Card,
@@ -75,16 +75,6 @@ export function DiagnosticDetailPanel({ orderId }: { orderId: string }) {
               </p>
             ) : null}
           </div>
-
-          <AppButton
-            variant="tonal"
-            size="md"
-            className="no-print"
-            leftIcon={<Printer className="h-4 w-4" aria-hidden="true" />}
-            onClick={() => window.print()}
-          >
-            Cetak Hasil
-          </AppButton>
         </div>
 
         {/* Lab Results Tables per Registration */}

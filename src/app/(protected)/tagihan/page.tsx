@@ -97,7 +97,7 @@ export default function TagihanPage() {
           Tagihan &amp; Pembayaran
         </h1>
         <p className="text-[14px] text-text-secondary">
-          Pantau tagihan layanan rumah sakit, bayar melalui QRIS atau Virtual Account, dan cetak bukti lunas.
+          Pantau tagihan layanan rumah sakit, bayar melalui QRIS atau Virtual Account, dan lihat riwayat pembayaran Anda.
         </p>
       </div>
 
