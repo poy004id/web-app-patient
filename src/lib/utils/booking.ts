@@ -74,6 +74,8 @@ export interface BookingDraft {
   schedule: ClinicSchedule;
   selectedDate: string; // YYYY-MM-DD
   referral: BpjsReferralSelection | null;
+  selectedOrgId?: string | null;
+  scheduleMode?: 'poli' | 'dokter';
 }
 
 export interface BookingSuccessResult {

@@ -51,6 +51,7 @@ import {
   extractNumericPatientId,
   isPendingPatientKey,
   isRejectedPatient,
+  loadBookingDraft,
   type PayerType,
   saveBookingDraft,
 } from '@/lib/utils/booking';
@@ -72,20 +73,34 @@ function DaftarPeriksaWizard() {
 
   const preselectedPatientParam = searchParams.get('patientId');
   const isPresetParam = searchParams.get('preset') === 'true';
+  const stepParam = searchParams.get('step');
+  const initialStepFromUrl =
+    stepParam === '0' || stepParam === '1' || stepParam === '2' ? Number(stepParam) : null;
 
-  const [manualStep, setManualStep] = useState<number | null>(null);
-  const [patientId, setPatientId] = useState<string | null>(preselectedPatientParam);
-  const [payer, setPayer] = useState<PayerType>('umum');
-  const [referral, setReferral] = useState<BpjsReferralSelection | null>(null);
+  // Hydrate previous draft so Back / "Ubah" from /konfirmasi preserves all choices
+  const [savedDraft] = useState(() => loadBookingDraft());
+
+  const [manualStep, setManualStep] = useState<number | null>(initialStepFromUrl);
+  const [patientId, setPatientId] = useState<string | null>(
+    preselectedPatientParam ?? (savedDraft?.patient?.id ? String(savedDraft.patient.id) : null),
+  );
+  const [payer, setPayer] = useState<PayerType>(savedDraft?.payer ?? 'umum');
+  const [referral, setReferral] = useState<BpjsReferralSelection | null>(
+    savedDraft?.referral ?? null,
+  );
   const [referralDialogOpen, setReferralDialogOpen] = useState(false);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
 
   // Step 3 schedule state
-  const [scheduleMode, setScheduleMode] = useState<'poli' | 'dokter'>('poli');
+  const [scheduleMode, setScheduleMode] = useState<'poli' | 'dokter'>(
+    savedDraft?.scheduleMode ?? 'poli',
+  );
   const [clinicKeyword, setClinicKeyword] = useState('');
   const [doctorKeyword, setDoctorKeyword] = useState('');
-  const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
+  const [selectedOrgId, setSelectedOrgId] = useState<string | null>(
+    savedDraft?.selectedOrgId ?? null,
+  );
   const [pickedDoctor, setPickedDoctor] = useState<DoctorMenu | null>(null);
   const [week, setWeek] = useState(1);
   const [dateIndex, setDateIndex] = useState(0);
@@ -292,6 +307,8 @@ function DaftarPeriksaWizard() {
       schedule,
       selectedDate: dateIso,
       referral: payer === 'bpjs' ? activeReferral : null,
+      selectedOrgId,
+      scheduleMode,
     });
     router.push('/daftar-periksa/konfirmasi');
   };

@@ -367,8 +367,13 @@ export default function KonfirmasiDaftarPeriksaPage() {
 
   if (!draft) {
     return (
-      <div className="mx-auto max-w-2xl space-y-4">
-        <Skeleton className="h-48 w-full" />
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-8">
+          <Skeleton className="h-48 w-full" />
+        </div>
+        <div className="hidden lg:col-span-4 lg:block">
+          <Skeleton className="h-64 w-full" />
+        </div>
       </div>
     );
   }
@@ -379,20 +384,22 @@ export default function KonfirmasiDaftarPeriksaPage() {
       ? 'Persetujuan Pasien BPJS Kesehatan'
       : 'Persetujuan Umum Rawat Jalan');
 
+  const goBackToStep = (targetStep: 0 | 1 | 2) => {
+    router.push(`/daftar-periksa?step=${targetStep}`);
+  };
+
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+      <div className="space-y-5 lg:col-span-8">
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
-            onClick={() => {
-              const pid = draft.patient.id ? `?patientId=${encodeURIComponent(String(draft.patient.id))}` : '';
-              router.push(`/daftar-periksa${pid}`);
-            }}
+            onClick={() => goBackToStep(2)}
             className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Ubah pilihan jadwal</span>
+            <span>Kembali ubah jadwal</span>
           </button>
           <span className="text-[13px] font-medium text-text-secondary tabular-nums">
             Langkah 4 dari 4
@@ -401,13 +408,22 @@ export default function KonfirmasiDaftarPeriksaPage() {
 
         <nav aria-label="Tahap pendaftaran periksa">
           <ol role="list" className="grid grid-cols-4 gap-2">
-            {['1. Pasien', '2. Penjamin', '3. Jadwal'].map((label) => (
-              <li
-                key={label}
-                className="flex items-center justify-between gap-1 rounded-xl border border-success-outline bg-success-bg px-2.5 py-2 text-[12px] leading-4 font-semibold text-success-text"
-              >
-                <span className="truncate">{label}</span>
-                <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {(
+              [
+                { index: 0, label: '1. Pasien' },
+                { index: 1, label: '2. Penjamin' },
+                { index: 2, label: '3. Jadwal' },
+              ] as const
+            ).map((s) => (
+              <li key={s.index}>
+                <button
+                  type="button"
+                  onClick={() => goBackToStep(s.index)}
+                  className="flex w-full items-center justify-between gap-1 rounded-xl border border-success-outline bg-success-bg px-2.5 py-2 text-left text-[12px] leading-4 font-semibold text-success-text transition-colors hover:brightness-95 cursor-pointer"
+                >
+                  <span className="truncate">{s.label}</span>
+                  <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </button>
               </li>
             ))}
             <li
@@ -623,6 +639,86 @@ export default function KonfirmasiDaftarPeriksaPage() {
           </AppButton>
         </form>
       </ModalDialog>
+      </div>
+
+      {/* RIGHT STICKY LIVE SUMMARY PANEL (Identical 12-col layout as /daftar-periksa — zero width shift) */}
+      <aside className="hidden lg:sticky lg:top-20 lg:col-span-4 lg:block">
+        <Card elevation="e1" className="space-y-4 p-5">
+          <div className="border-b border-border pb-3">
+            <p className="text-[12px] font-semibold uppercase tracking-wider text-text-tertiary">
+              Ringkasan Pendaftaran
+            </p>
+            <h2 className="mt-0.5 text-[17px] leading-6 font-bold text-text-primary">
+              Daftar Periksa Rawat Jalan
+            </h2>
+          </div>
+
+          <dl className="space-y-3.5 text-[14px]">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <dt className="text-[12px] font-medium text-text-secondary">1. Pasien</dt>
+                <dd className="mt-0.5 font-bold text-text-primary break-words">
+                  {draft.patient.name || draft.patient.person_nm}
+                </dd>
+              </div>
+              <button
+                type="button"
+                onClick={() => goBackToStep(0)}
+                className="shrink-0 text-[12px] font-semibold text-primary hover:underline cursor-pointer"
+              >
+                Ganti
+              </button>
+            </div>
+
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <dt className="text-[12px] font-medium text-text-secondary">2. Penjamin</dt>
+                <dd className="mt-0.5 font-semibold text-text-primary">{resolvedPayplan.label}</dd>
+                {draft.payer === 'bpjs' && draft.referral ? (
+                  <dd className="mt-1 text-[12px] text-text-secondary">
+                    Poli Rujukan:{' '}
+                    <strong className="text-text-primary">{draft.referral.poliNama}</strong>
+                  </dd>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                onClick={() => goBackToStep(1)}
+                className="shrink-0 text-[12px] font-semibold text-primary hover:underline cursor-pointer"
+              >
+                Ubah
+              </button>
+            </div>
+
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <dt className="text-[12px] font-medium text-text-secondary">
+                  3. Poliklinik &amp; Jadwal
+                </dt>
+                <dd className="mt-0.5 font-semibold text-text-primary">
+                  {draft.schedule.dr_nm}
+                </dd>
+                <dd className="text-[12px] text-text-secondary">
+                  {draft.schedule.clinic_nm || draft.referral?.poliNama} ·{' '}
+                  {formatFullDate(draft.selectedDate)}
+                </dd>
+              </div>
+              <button
+                type="button"
+                onClick={() => goBackToStep(2)}
+                className="shrink-0 text-[12px] font-semibold text-primary hover:underline cursor-pointer"
+              >
+                Ubah
+              </button>
+            </div>
+          </dl>
+
+          <div className="rounded-xl bg-surface-muted p-3 text-[12px] leading-4 text-text-secondary">
+            Perlu mengubah data? Klik <strong>Ganti</strong> atau <strong>Ubah</strong> di atas—pilihan
+            Anda sebelumnya tetap tersimpan.
+          </div>
+        </Card>
+      </aside>
     </div>
   );
 }
