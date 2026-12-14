@@ -302,8 +302,8 @@ export function BillingDetailPanel({
           </div>
         ) : null}
 
-        {/* Dynamic Payment Instructions (open by default on desktop/web) */}
-        {!isPaid && !isQrisExpired ? (
+        {/* Dynamic Payment Instructions (always shown for unpaid bills, including expired QRIS) */}
+        {!isPaid ? (
           <PaymentInstructionsCard
             type={effectiveMethod}
             bic={billing.bic}
