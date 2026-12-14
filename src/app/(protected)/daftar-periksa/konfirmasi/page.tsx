@@ -3,7 +3,7 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Calendar, Clock, Phone, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
+import { ArrowLeft, Calendar, Check, CheckCircle2, Clock, Phone, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
 import {
   AlertBanner,
   AppButton,
@@ -381,21 +381,62 @@ export default function KonfirmasiDaftarPeriksaPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <div className="space-y-2">
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline cursor-pointer"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>Ubah pilihan jadwal</span>
-        </button>
-        <h1 className="text-[24px] leading-8 font-bold text-text-primary">
-          Konfirmasi Daftar Periksa
-        </h1>
-        <p className="text-[14px] text-text-secondary">
-          Periksa kembali rincian pasien, dokter, dan jadwal sebelum mengirim pendaftaran.
-        </p>
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const pid = draft.patient.id ? `?patientId=${encodeURIComponent(String(draft.patient.id))}` : '';
+              router.push(`/daftar-periksa${pid}`);
+            }}
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>Ubah pilihan jadwal</span>
+          </button>
+          <span className="text-[13px] font-medium text-text-secondary tabular-nums">
+            Langkah 4 dari 4
+          </span>
+        </div>
+
+        <nav aria-label="Tahap pendaftaran periksa">
+          <ol role="list" className="grid grid-cols-4 gap-2">
+            {['1. Pasien', '2. Penjamin', '3. Jadwal'].map((label) => (
+              <li
+                key={label}
+                className="flex items-center justify-between gap-1 rounded-xl border border-success-outline bg-success-bg px-2.5 py-2 text-[12px] leading-4 font-semibold text-success-text"
+              >
+                <span className="truncate">{label}</span>
+                <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              </li>
+            ))}
+            <li
+              aria-current="step"
+              className="rounded-xl border border-primary bg-primary-container px-2.5 py-2 text-[12px] leading-4 font-semibold text-on-primary-container"
+            >
+              <span className="block truncate">4. Konfirmasi</span>
+            </li>
+          </ol>
+        </nav>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h1 className="text-[24px] leading-8 font-bold text-text-primary">
+              Konfirmasi Daftar Periksa
+            </h1>
+            <p className="text-[14px] text-text-secondary">
+              Periksa kembali rincian pasien, dokter, dan jadwal sebelum mengirim pendaftaran.
+            </p>
+          </div>
+          {!preflightLoading && !activeError ? (
+            <StatusChip
+              tone="success"
+              icon={<CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
+            >
+              Jadwal siap didaftarkan
+            </StatusChip>
+          ) : null}
+        </div>
       </div>
 
       {activeError ? (
