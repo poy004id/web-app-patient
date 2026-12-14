@@ -72,6 +72,7 @@ function DaftarPeriksaWizard() {
   const [referralDialogOpen, setReferralDialogOpen] = useState(false);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [gateBlockedOpen, setGateBlockedOpen] = useState(false);
+  const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
 
   // Step 3 schedule state
   const [scheduleMode, setScheduleMode] = useState<'poli' | 'dokter'>('poli');
@@ -324,6 +325,60 @@ function DaftarPeriksaWizard() {
           {WIZARD_STEPS[step].title}
         </h1>
       </div>
+
+      {/* Mobile Collapsible Live Summary Strip (< lg) */}
+      {step >= 1 && selectedPatient ? (
+        <div className="rounded-2xl border border-border bg-surface lg:hidden">
+          <button
+            type="button"
+            aria-expanded={mobileSummaryOpen}
+            onClick={() => setMobileSummaryOpen((o) => !o)}
+            className="flex min-h-[48px] w-full items-center justify-between gap-2 px-4 py-2.5 text-left cursor-pointer"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
+                Ringkasan Pendaftaran
+              </p>
+              <p className="truncate text-[14px] font-bold text-text-primary">
+                {selectedPatient.name || selectedPatient.person_nm} ·{' '}
+                {payer === 'bpjs' ? 'BPJS Kesehatan' : 'Umum'}
+              </p>
+            </div>
+            <span className="shrink-0 text-[12px] font-semibold text-primary">
+              {mobileSummaryOpen ? 'Tutup' : 'Detail'}
+            </span>
+          </button>
+          {mobileSummaryOpen ? (
+            <div className="space-y-1.5 border-t border-border px-4 py-3 text-[13px] text-text-secondary">
+              <p>
+                Pasien:{' '}
+                <strong className="text-text-primary">
+                  {selectedPatient.name || selectedPatient.person_nm}
+                </strong>
+              </p>
+              <p>
+                Penjamin:{' '}
+                <strong className="text-text-primary">
+                  {payer === 'bpjs' ? 'BPJS Kesehatan' : 'Umum / Bayar Sendiri'}
+                </strong>
+              </p>
+              {payer === 'bpjs' && referral ? (
+                <p>
+                  Poli Rujukan: <strong className="text-text-primary">{referral.poliNama}</strong>
+                </p>
+              ) : null}
+              {presetData ? (
+                <p>
+                  Jadwal:{' '}
+                  <strong className="text-text-primary">
+                    {presetData.schedule.dr_nm} ({formatCardDate(presetData.selectedDate)})
+                  </strong>
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* Active Patient & Payer Context Bar on Step >= 1 */}
       {step >= 1 && selectedPatient ? (

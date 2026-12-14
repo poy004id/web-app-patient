@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Calendar,
@@ -51,6 +52,7 @@ function getAppointmentKey(appt: ActiveAppointment, fallbackIdx: number): string
 }
 
 export default function AgendaPage() {
+  const router = useRouter();
   const qc = useQueryClient();
   const { showToast } = useToast();
 
@@ -237,7 +239,13 @@ export default function AgendaPage() {
                 <li key={key}>
                   <button
                     type="button"
-                    onClick={() => setSelectedKey(key)}
+                    onClick={() => {
+                      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+                        router.push(`/agenda/${encodeURIComponent(key)}`);
+                      } else {
+                        setSelectedKey(key);
+                      }
+                    }}
                     aria-current={isSelected ? 'true' : undefined}
                     className="block w-full text-left cursor-pointer"
                   >
@@ -295,11 +303,11 @@ export default function AgendaPage() {
             })}
           </ul>
 
-          {/* Right Inline Ticket Preview Detail Panel */}
+          {/* Right Inline Ticket Preview Detail Panel (Desktop lg+ only; mobile opens /agenda/[id]) */}
           {activeAppt ? (
             <section
               aria-label="Detail tiket antrean terpilih"
-              className="space-y-4 lg:sticky lg:top-20 lg:col-span-7"
+              className="hidden space-y-4 lg:sticky lg:top-20 lg:col-span-7 lg:block"
             >
               <Card elevation="e1" noPadding className="print-ticket overflow-hidden">
                 <div className="brand-gradient flex flex-wrap items-center justify-between gap-3 px-6 py-5 text-on-brand">

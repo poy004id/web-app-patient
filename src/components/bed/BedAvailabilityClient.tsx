@@ -13,6 +13,7 @@ import {
   StatusChip,
   type SemanticTone,
 } from '@/components/ui/Primitives';
+import { ModalDialog } from '@/components/ui/ModalDialog';
 import { bffFetch } from '@/lib/api/client';
 import type { BedClassSummary, BedFacilitiesInfo, BedWardItem } from '@/lib/api/types';
 
@@ -30,6 +31,14 @@ export function BedAvailabilityClient({
   const [selectedCode, setSelectedCode] = useState<string | null>(
     initialSummary[0]?.class_code ?? null,
   );
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+
+  const handleSelectClass = (classCode: string) => {
+    setSelectedCode(classCode);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setMobileDetailOpen(true);
+    }
+  };
 
   const summaryQuery = useQuery<BedClassSummary[]>({
     queryKey: ['bed_availability', 'summary'],
@@ -143,7 +152,7 @@ export function BedAvailabilityClient({
                     return (
                       <tr
                         key={item.class_code}
-                        onClick={() => setSelectedCode(item.class_code)}
+                        onClick={() => handleSelectClass(item.class_code)}
                         className={clsx(
                           'cursor-pointer transition-colors',
                           active ? 'bg-primary-container/45' : 'hover:bg-surface-muted/70',
@@ -152,7 +161,10 @@ export function BedAvailabilityClient({
                         <td className="px-5 py-4">
                           <button
                             type="button"
-                            onClick={() => setSelectedCode(item.class_code)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSelectClass(item.class_code);
+                            }}
                             className="text-left font-bold text-text-primary cursor-pointer"
                           >
                             {item.class_name}
@@ -175,8 +187,8 @@ export function BedAvailabilityClient({
             </div>
           </Card>
 
-          {/* Right Sticky Inline Ward & Facilities Panel */}
-          <aside className="lg:sticky lg:top-20 lg:col-span-5">
+          {/* Right Sticky Inline Ward & Facilities Panel (Desktop lg+ only; mobile uses bottom sheet) */}
+          <aside className="hidden lg:sticky lg:top-20 lg:col-span-5 lg:block">
             {selectedClass ? (
               <Card className="space-y-5 p-5">
                 <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
@@ -261,6 +273,77 @@ export function BedAvailabilityClient({
           </aside>
         </div>
       )}
+
+      {/* Mobile Bottom Sheet for Ward & Facilities Detail */}
+      <ModalDialog
+        open={mobileDetailOpen && Boolean(selectedClass)}
+        onClose={() => setMobileDetailOpen(false)}
+        title={selectedClass?.class_name || 'Rincian Kelas Perawatan'}
+        description={
+          selectedClass
+            ? `${selectedClass.available_beds} tersedia dari ${selectedClass.total_beds} tempat tidur`
+            : undefined
+        }
+      >
+        <div className="space-y-4">
+          {facilitiesQuery.data?.facilities?.length ? (
+            <div className="space-y-2">
+              <h2 className="text-[13px] font-bold text-text-primary">Fasilitas Kamar</h2>
+              <div className="flex flex-wrap gap-1.5">
+                {facilitiesQuery.data.facilities.map((f) => (
+                  <span
+                    key={f.name}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-1 text-[12px] font-medium text-text-primary"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                    <span>{f.name}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="space-y-2">
+            <h2 className="text-[13px] font-bold text-text-primary">Rincian per Bangsal</h2>
+            {wardsQuery.isLoading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-14 w-full" />
+                <Skeleton className="h-14 w-full" />
+              </div>
+            ) : wardsQuery.isError ? (
+              <InlineError
+                title="Rincian bangsal belum bisa dimuat"
+                onRetry={() => wardsQuery.refetch()}
+              />
+            ) : (wardsQuery.data ?? []).length === 0 ? (
+              <p className="py-4 text-center text-[13px] text-text-secondary">
+                Tidak ada rincian bangsal untuk kelas ini.
+              </p>
+            ) : (
+              <ul role="list" className="space-y-2">
+                {(wardsQuery.data ?? []).map((w) => (
+                  <li key={`${w.org_nm}-${w.description}`}>
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface-muted/70 px-3.5 py-2.5">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[14px] font-semibold text-text-primary">{w.org_nm}</p>
+                        {w.description ? (
+                          <p className="text-[12px] text-text-secondary">{w.description}</p>
+                        ) : null}
+                      </div>
+                      <p className="text-[15px] font-bold text-text-primary tabular-nums">
+                        {w.available_beds}{' '}
+                        <span className="text-[12px] font-normal text-text-secondary">
+                          / {w.total_beds}
+                        </span>
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </ModalDialog>
     </div>
   );
 }

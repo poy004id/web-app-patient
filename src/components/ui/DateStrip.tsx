@@ -32,18 +32,18 @@ export function DateStrip({
   loading?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-2xl border border-border bg-surface p-2">
+    <div className="flex items-center gap-1.5 rounded-2xl border border-border bg-surface p-1.5 sm:gap-2 sm:p-2">
       <button
         type="button"
         onClick={onPrevWeek}
         disabled={!canPrevWeek || loading}
         aria-label="Minggu sebelumnya"
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-text-primary hover:bg-surface-muted disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+        className="flex h-11 w-9 shrink-0 items-center justify-center rounded-xl text-text-primary hover:bg-surface-muted disabled:opacity-35 sm:h-12 sm:w-12 cursor-pointer disabled:cursor-not-allowed"
       >
         <ChevronLeft className="h-5 w-5" aria-hidden="true" />
       </button>
 
-      <div className="grid flex-1 grid-cols-7 gap-1 overflow-x-auto">
+      <div className="flex flex-1 snap-x snap-mandatory gap-1 overflow-x-auto sm:grid sm:grid-cols-7">
         {days.map((d, idx) => {
           const parsed = dayjs(d.date);
           const dayShort = parsed.isValid() ? parsed.format('ddd') : d.sortDay || d.day.slice(0, 3);
@@ -58,7 +58,7 @@ export function DateStrip({
               onClick={() => onSelectIndex(idx)}
               aria-pressed={active}
               className={clsx(
-                'flex min-h-[64px] min-w-[48px] flex-col items-center justify-center rounded-xl px-1 py-1.5 transition-colors cursor-pointer tabular-nums',
+                'flex min-h-[62px] min-w-[52px] shrink-0 snap-start flex-col items-center justify-center rounded-xl px-1.5 py-1.5 transition-colors sm:min-w-0 cursor-pointer tabular-nums',
                 active
                   ? 'bg-primary text-on-primary font-semibold'
                   : 'text-text-primary hover:bg-surface-muted',
@@ -93,7 +93,7 @@ export function DateStrip({
         onClick={onNextWeek}
         disabled={!canNextWeek || loading}
         aria-label="Minggu berikutnya"
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-text-primary hover:bg-surface-muted disabled:opacity-35 cursor-pointer disabled:cursor-not-allowed"
+        className="flex h-11 w-9 shrink-0 items-center justify-center rounded-xl text-text-primary hover:bg-surface-muted disabled:opacity-35 sm:h-12 sm:w-12 cursor-pointer disabled:cursor-not-allowed"
       >
         <ChevronRight className="h-5 w-5" aria-hidden="true" />
       </button>

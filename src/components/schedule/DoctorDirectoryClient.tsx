@@ -15,6 +15,7 @@ import {
   StatusChip,
 } from '@/components/ui/Primitives';
 import { DateStrip } from '@/components/ui/DateStrip';
+import { SelectSheet } from '@/components/ui/SelectSheet';
 import { ScheduleCardItem } from './ScheduleCardItem';
 import { bffFetch } from '@/lib/api/client';
 import type {
@@ -134,8 +135,53 @@ export function DoctorDirectoryClient({
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-      {/* LEFT PERMANENT FILTER SIDEBAR (Desktop 2-Column Web Pattern) */}
-      <aside className="space-y-4 lg:sticky lg:top-20 lg:col-span-4 xl:col-span-3">
+      {/* MOBILE COMPACT FILTER BAR (< lg: keeps DateStrip & schedules immediately above the fold) */}
+      <div className="space-y-3 lg:hidden">
+        <SegmentedControl<'poli' | 'dokter'>
+          ariaLabel="Mode pencarian jadwal dokter"
+          options={[
+            { value: 'poli', label: 'Per Poliklinik' },
+            { value: 'dokter', label: 'Per Dokter' },
+          ]}
+          value={mode}
+          onChange={setMode}
+        />
+        {mode === 'poli' ? (
+          <SelectSheet
+            label="Poliklinik tujuan"
+            placeholder="Pilih poliklinik"
+            sheetTitle="Pilih Poliklinik"
+            searchPlaceholder="Cari nama poliklinik..."
+            options={clinics.map((c) => ({ value: String(c.org_id), label: c.org_nm }))}
+            value={effectiveOrgId}
+            icon={<Building2 className="h-5 w-5" aria-hidden="true" />}
+            onChange={(opt) => setSelectedOrgId(opt.value)}
+          />
+        ) : (
+          <SelectSheet
+            label="Dokter spesialis"
+            placeholder="Cari nama dokter..."
+            sheetTitle="Pilih Dokter"
+            searchPlaceholder="Cari nama dokter atau spesialis..."
+            options={(doctorsQuery.data ?? []).map((d) => ({
+              value: String(d.dr_user_id),
+              label: d.dr_nm,
+              subtitle: d.profession_nm,
+            }))}
+            value={effectiveDoctor ? String(effectiveDoctor.dr_user_id) : null}
+            icon={<UserRound className="h-5 w-5" aria-hidden="true" />}
+            onChange={(opt) => {
+              const found = (doctorsQuery.data ?? []).find(
+                (d) => String(d.dr_user_id) === opt.value,
+              );
+              if (found) setActiveDoctor(found);
+            }}
+          />
+        )}
+      </div>
+
+      {/* LEFT PERMANENT FILTER SIDEBAR (Desktop lg+ 2-Column Web Pattern) */}
+      <aside className="hidden space-y-4 lg:sticky lg:top-20 lg:col-span-4 lg:block xl:col-span-3">
         <Card className="space-y-4 p-4">
           <div className="space-y-1.5">
             <p className="text-[12px] font-semibold uppercase tracking-wider text-text-tertiary">
