@@ -8,11 +8,13 @@ import {
   BedDouble,
   CalendarCheck2,
   CalendarPlus,
+  FileHeart,
   Home,
   LayoutDashboard,
   Menu,
   Moon,
   PhoneCall,
+  Receipt,
   Stethoscope,
   Sun,
   UserRound,
@@ -31,6 +33,8 @@ const PUBLIC_NAV = [
 const PORTAL_NAV = [
   { href: '/daftar-periksa', label: 'Daftar Periksa', Icon: CalendarPlus, activeBadge: null },
   { href: '/agenda', label: 'Agenda & Tiket', Icon: CalendarCheck2, activeBadge: null },
+  { href: '/tagihan', label: 'Tagihan & Pembayaran', Icon: Receipt, activeBadge: null },
+  { href: '/rekam-medis', label: 'Rekam Medis & Hasil', Icon: FileHeart, activeBadge: null },
   { href: '/akun', label: 'Akun & Keluarga', Icon: UserRound, activeBadge: null },
 ] as const;
 
@@ -41,7 +45,7 @@ const PORTAL_PUBLIC_SHORTCUTS = [
 ] as const;
 
 const AUTH_PREFIXES = ['/masuk', '/verifikasi-otp', '/daftar', '/lupa-pin'];
-const PORTAL_PREFIXES = ['/daftar-periksa', '/agenda', '/akun'];
+const PORTAL_PREFIXES = ['/daftar-periksa', '/agenda', '/tagihan', '/rekam-medis', '/akun'];
 
 function isRouteGroup(pathname: string, prefixes: string[]): boolean {
   return prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -234,7 +238,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     ? 'Daftar Periksa Rawat Jalan'
                     : pathname.startsWith('/agenda')
                       ? 'Agenda & Tiket Digital'
-                      : 'Akun & Pasien Keluarga'}
+                      : pathname.startsWith('/tagihan')
+                        ? 'Tagihan & Pembayaran'
+                        : pathname.startsWith('/rekam-medis')
+                          ? 'Rekam Medis & Hasil Pemeriksaan'
+                          : 'Akun & Pasien Keluarga'}
                 </span>
               </div>
             </div>
@@ -440,7 +448,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <li><Link href="/daftar-periksa" className="hover:text-primary hover:underline">Daftar Periksa Rawat Jalan</Link></li>
               <li><Link href="/jadwal-dokter" className="hover:text-primary hover:underline">Direktori & Jadwal Dokter</Link></li>
               <li><Link href="/ketersediaan-bed" className="hover:text-primary hover:underline">Ketersediaan Tempat Tidur</Link></li>
-              <li><Link href="/agenda" className="hover:text-primary hover:underline">Agenda & Tiket Digital</Link></li>
+              <li><Link href="/agenda" className="hover:text-primary hover:underline">Agenda &amp; Tiket Digital</Link></li>
+              <li><Link href="/tagihan" className="hover:text-primary hover:underline">Tagihan &amp; Pembayaran</Link></li>
+              <li><Link href="/rekam-medis" className="hover:text-primary hover:underline">Rekam Medis &amp; Hasil</Link></li>
             </ul>
           </div>
           <div className="space-y-2">

@@ -228,3 +228,130 @@ export interface ActiveAppointment {
   schedule_id?: string;
   rujukan_expire_dt?: string | null;
 }
+
+/* ── Phase 2: Billing (QRIS & Virtual Account) ───────────────────────────── */
+
+export interface BillingSummary {
+  unpaid_amount: number;
+  unpaid_count: number;
+  paid_count?: number;
+}
+
+export interface BillingListItem {
+  uuid: string;
+  type: 'qris' | 'va';
+  billing_id: string;
+  billing_category?: string;
+  billing_info?: string;
+  billing_amount: number;
+  status: 'paid' | 'unpaid' | 'normal' | 'pending' | 'expired' | string;
+  patient_id?: number;
+  patient_name?: string;
+  created_at?: string;
+  due_date?: string | null;
+  paid_at?: string | null;
+  bic?: string | null;
+  bank_name?: string | null;
+  va_number?: string | null;
+}
+
+export interface BillingListResponse {
+  summary: BillingSummary;
+  pagination: {
+    total_items: number;
+    page: number;
+    limit: number;
+    total_pages: number;
+    has_more: boolean;
+  };
+  items: BillingListItem[];
+}
+
+export interface BillingDetailItemLine {
+  item_name?: string;
+  name?: string;
+  description?: string;
+  qty?: number;
+  quantity?: number;
+  price?: number;
+  subtotal?: number;
+  amount?: number;
+}
+
+export interface BillingDetail extends BillingListItem {
+  qr_string?: string | null;
+  admission_date?: string | null;
+  items?: BillingDetailItemLine[];
+}
+
+export interface PaymentInstructionGroup {
+  title: string;
+  channels: { name: string; steps: string[] }[];
+}
+
+/* ── Phase 2: Medical Record (EHR) & Diagnostic Results ──────────────────── */
+
+export interface MedicalRecordListItem {
+  admission_id: number | string;
+  patient_id: number | string;
+  patient_name?: string;
+  visit_type?: 'outpatient' | 'inpatient' | 'igd' | string;
+  visit_type_label?: string;
+  clinic_name?: string;
+  ward_name?: string;
+  org_nm?: string;
+  doctor_name?: string;
+  admission_date?: string;
+  discharge_date?: string | null;
+  stay_days?: number | null;
+  payplan_name?: string;
+  diagnosis_code?: string | null;
+  diagnosis_name?: string | null;
+  primary_diagnosis?: { code?: string; name?: string } | null;
+}
+
+export interface MedicalRecordListResponse {
+  summary?: {
+    all: number;
+    outpatient: number;
+    inpatient: number;
+    lab?: number;
+    radiology?: number;
+  };
+  items: MedicalRecordListItem[];
+  pagination?: {
+    page: number;
+    limit: number;
+    total_items: number;
+    total_pages: number;
+  };
+}
+
+export interface DiagnosticListItem {
+  order_id: string; // MUST stay string to preserve leading zeros (medical-record-ehr SKILL.md)
+  type: 'lab' | 'radiology' | string;
+  type_label?: string;
+  title?: string;
+  exam_name?: string;
+  patient_id?: number | string;
+  patient_name?: string;
+  exam_date?: string;
+  registered_dttm?: string;
+  ordered_dttm?: string;
+  status?: string;
+}
+
+export interface DiagnosticListResponse {
+  summary?: {
+    all: number;
+    lab: number;
+    radiology: number;
+  };
+  items: DiagnosticListItem[];
+  pagination?: {
+    page: number;
+    limit: number;
+    total_items: number;
+    total_pages: number;
+  };
+}

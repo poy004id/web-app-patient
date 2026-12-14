@@ -17,6 +17,7 @@ const ALLOWED_TOP_SEGMENTS = new Set([
   'patient',
   'admission-plan',
   'inform-consents',
+  'medical-record',
   'clinics',
   'bpjs-clinics',
   'schedules',
@@ -128,14 +129,27 @@ async function handleProxy(
       }
     }
 
-    const respText = await upstreamRes.text();
-    const res = new NextResponse(respText, {
-      status: upstreamRes.status,
-      headers: {
-        ...NO_STORE_HEADERS,
-        'Content-Type': upstreamRes.headers.get('content-type') || 'application/json',
-      },
-    });
+    const respContentType = upstreamRes.headers.get('content-type') || 'application/json';
+    const isBinaryMedia =
+      respContentType.startsWith('image/') ||
+      respContentType.startsWith('application/pdf') ||
+      respContentType.startsWith('application/octet-stream');
+
+    const res = isBinaryMedia
+      ? new NextResponse(await upstreamRes.arrayBuffer(), {
+          status: upstreamRes.status,
+          headers: {
+            ...NO_STORE_HEADERS,
+            'Content-Type': respContentType,
+          },
+        })
+      : new NextResponse(await upstreamRes.text(), {
+          status: upstreamRes.status,
+          headers: {
+            ...NO_STORE_HEADERS,
+            'Content-Type': respContentType,
+          },
+        });
 
     if (rotatedTokens) {
       applyAuthCookies(res, req, { ...rotatedTokens, deviceId });

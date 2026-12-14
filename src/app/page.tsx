@@ -6,7 +6,9 @@ import {
   CalendarCheck2,
   CalendarPlus,
   Clock,
+  FileHeart,
   PhoneCall,
+  Receipt,
   ShieldCheck,
   Stethoscope,
 } from 'lucide-react';
@@ -42,6 +44,20 @@ const SERVICES = [
     description: 'Lihat jadwal kontrol poliklinik, cetak tiket PDF, atau ubah jadwal kunjungan.',
     cta: 'Buka agenda',
     Icon: CalendarCheck2,
+  },
+  {
+    href: '/tagihan',
+    title: 'Tagihan & Pembayaran',
+    description: 'Pantau rincian tagihan, bayar lewat QRIS atau Virtual Account, dan cetak bukti lunas.',
+    cta: 'Lihat tagihan',
+    Icon: Receipt,
+  },
+  {
+    href: '/rekam-medis',
+    title: 'Rekam Medis & Hasil',
+    description: 'Akses riwayat kunjungan, resep obat, hasil laboratorium, serta citra radiologi.',
+    cta: 'Buka rekam medis',
+    Icon: FileHeart,
   },
 ] as const;
 
@@ -138,7 +154,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {SERVICES.map(({ href, title, description, cta, Icon }) => (
             <Link key={href} href={href} className="group block">
               <Card className="flex h-full flex-col justify-between gap-5 p-5 transition-all group-hover:-translate-y-0.5 group-hover:border-primary group-hover:shadow-md">
