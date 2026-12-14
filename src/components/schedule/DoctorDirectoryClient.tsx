@@ -427,7 +427,7 @@ export function DoctorDirectoryClient({
                 size="md"
                 onClick={() => router.push('/daftar-periksa')}
               >
-                Buka Wizard Daftar Periksa
+                Daftar Periksa
               </AppButton>
             </div>
 

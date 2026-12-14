@@ -117,7 +117,7 @@ export function BpjsReferralSelectDialog({
 
       const rujukan = res?.rujukan || res?.data?.rujukan || (Array.isArray(res?.rujukan_list) ? res.rujukan_list[0] : null);
       if (!rujukan) {
-        setManualError(res?.message || 'Nomor rujukan tidak ditemukan atau sudah tidak aktif di V-Claim BPJS.');
+        setManualError(res?.message || 'Nomor rujukan tidak ditemukan atau sudah tidak aktif di sistem BPJS Kesehatan.');
         return;
       }
 
@@ -152,7 +152,7 @@ export function BpjsReferralSelectDialog({
       setManualError(
         err instanceof Error
           ? err.message
-          : 'Gagal memeriksa rujukan ke V-Claim BPJS. Jika server BPJS sedang gangguan, gunakan opsi Unggah Rujukan Fisik di bawah.',
+          : 'Gagal memeriksa nomor rujukan BPJS Kesehatan. Jika layanan BPJS sedang gangguan, gunakan opsi Unggah Foto Rujukan Fisik di bawah.',
       );
     } finally {
       setManualLoading(false);
@@ -199,7 +199,7 @@ export function BpjsReferralSelectDialog({
       open={open}
       onClose={onClose}
       title="Pilih Rujukan BPJS Kesehatan"
-      description="Poliklinik tujuan akan menyesuaikan surat rujukan aktif Anda di V-Claim BPJS."
+      description="Poliklinik tujuan akan menyesuaikan surat rujukan BPJS Kesehatan Anda yang masih aktif."
       maxWidthClass="md:max-w-xl"
     >
       <div className="space-y-4">
@@ -214,8 +214,8 @@ export function BpjsReferralSelectDialog({
               ) : bpjsQuery.isError ? (
                 <div className="space-y-3">
                   <InlineError
-                    title="Data V-Claim BPJS belum bisa dimuat"
-                    description="Server V-Claim BPJS mungkin sedang sibuk. Anda dapat mencoba lagi, mencari nomor rujukan manual, atau mengunggah foto surat rujukan fisik."
+                    title="Data rujukan BPJS Kesehatan belum bisa dimuat"
+                    description="Layanan BPJS Kesehatan mungkin sedang sibuk. Anda dapat mencoba lagi, mencari nomor rujukan secara manual, atau mengunggah foto surat rujukan fisik."
                     onRetry={() => bpjsQuery.refetch()}
                   />
                   <AppButton
@@ -332,7 +332,7 @@ export function BpjsReferralSelectDialog({
                         setOfflineMode(true);
                       }}
                     >
-                      Server BPJS Gangguan? Unggah Foto Rujukan Fisik
+                      Layanan BPJS Gangguan? Unggah Foto Rujukan Fisik
                     </AppButton>
                   ) : null}
                 </div>
@@ -341,8 +341,8 @@ export function BpjsReferralSelectDialog({
           </>
         ) : (
           <form onSubmit={handleSubmitOffline} className="space-y-4">
-            <AlertBanner tone="warning" title="Mode Dokumen Fisik (Gangguan V-Claim)">
-              Gunakan fitur ini hanya ketika sistem V-Claim BPJS sedang mengalami gangguan dan Anda memegang surat rujukan fisik yang masih berlaku.
+            <AlertBanner tone="warning" title="Unggah Dokumen Rujukan Fisik">
+              Gunakan fitur ini hanya ketika layanan pengecekan BPJS Kesehatan sedang mengalami gangguan dan Anda memegang surat rujukan fisik yang masih berlaku.
             </AlertBanner>
 
             {manualError ? (
@@ -430,7 +430,7 @@ export function BpjsReferralSelectDialog({
 
             <div className="flex flex-col gap-2 sm:flex-row">
               <AppButton variant="secondary" fullWidth onClick={() => setOfflineMode(false)}>
-                Kembali ke V-Claim
+                Kembali ke Daftar Rujukan
               </AppButton>
               <AppButton type="submit" fullWidth>
                 Gunakan Dokumen Ini

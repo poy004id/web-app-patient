@@ -74,7 +74,7 @@ function LupaPinContent() {
       (typeof window !== 'undefined' ? sessionStorage.getItem('rsa_otp_phone') || '' : '');
 
     if (!tempToken || !phone) {
-      setError('Sesi verifikasi OTP telah berakhir. Silakan minta kode verifikasi ulang.');
+      setError('Sesi verifikasi telah berakhir. Silakan minta kode verifikasi baru.');
       return;
     }
 

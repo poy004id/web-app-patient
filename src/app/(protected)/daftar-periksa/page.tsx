@@ -561,7 +561,7 @@ function DaftarPeriksaWizard() {
                   {
                     id: 'bpjs',
                     title: 'BPJS Kesehatan',
-                    desc: 'Menggunakan rujukan aktif Faskes 1 / RS yang terdaftar di V-Claim BPJS.',
+                    desc: 'Menggunakan surat rujukan aktif dari Faskes 1 atau rumah sakit rujukan.',
                     Icon: ShieldCheck,
                   },
                 ] as const

@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Ketersediaan Tempat Tidur (Bed)',
   description:
-    'Pantau ketersediaan kamar dan kapasitas tempat tidur rawat inap Rumah Sakit Akademik UGM secara real-time.',
+    'Pantau informasi ketersediaan kamar dan kapasitas tempat tidur rawat inap Rumah Sakit Akademik UGM terkini.',
 };
 
 export default async function KetersediaanBedPage() {

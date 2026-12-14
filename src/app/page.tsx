@@ -25,7 +25,7 @@ const SERVICES = [
   {
     href: '/jadwal-dokter',
     title: 'Jadwal Praktik Dokter',
-    description: 'Telusuri jadwal dokter per poliklinik atau nama spesialis beserta kuota real-time.',
+    description: 'Telusuri jadwal dokter per poliklinik atau nama spesialis beserta ketersediaan kuota terkini.',
     cta: 'Lihat jadwal',
     Icon: Stethoscope,
   },
@@ -54,7 +54,7 @@ const HOW_IT_WORKS = [
   {
     step: '02',
     title: 'Tentukan Dokter & Tanggal',
-    desc: 'Lihat jadwal dokter dan ketersediaan kuota secara langsung dari sistem SIMRS.',
+    desc: 'Lihat jadwal dokter dan ketersediaan kuota langsung dari jadwal resmi rumah sakit.',
   },
   {
     step: '03',
@@ -76,11 +76,11 @@ export default function HomePage() {
             </span>
 
             <h1 className="text-[28px] leading-[36px] font-bold md:text-[38px] md:leading-[46px]">
-              Layanan pasien terpadu dalam satu pintu web.
+              Layanan Pasien Terpadu RSA UGM
             </h1>
 
             <p className="max-w-2xl text-[16px] leading-6 text-white/90">
-              Cari dokter spesialis, pantau ketersediaan kamar rawat inap, dan lakukan pendaftaran periksa Umum maupun BPJS Kesehatan secara cepat dari komputer atau ponsel Anda.
+              Cari dokter spesialis, pantau ketersediaan kamar rawat inap, dan daftar periksa rawat jalan Umum maupun BPJS Kesehatan kapan saja tanpa perlu antre di loket.
             </p>
 
             {/* Inline Web Doctor Search Bar */}
@@ -110,11 +110,11 @@ export default function HomePage() {
               <div className="grid grid-cols-2 gap-3 pt-1 text-[13px]">
                 <div className="rounded-xl bg-white/10 p-3.5">
                   <p className="text-white/75">Penjaminan</p>
-                  <p className="mt-0.5 font-bold">Umum &amp; BPJS V-Claim</p>
+                  <p className="mt-0.5 font-bold">Umum &amp; BPJS Kesehatan</p>
                 </div>
                 <div className="rounded-xl bg-white/10 p-3.5">
-                  <p className="text-white/75">Sinkronisasi</p>
-                  <p className="mt-0.5 font-bold">SIMRS Real-time</p>
+                  <p className="text-white/75">Antrean</p>
+                  <p className="mt-0.5 font-bold">Terhubung Resmi RSA UGM</p>
                 </div>
               </div>
             </div>

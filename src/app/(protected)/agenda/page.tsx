@@ -140,7 +140,7 @@ export default function AgendaPage() {
         <div>
           <h1 className="text-[24px] leading-8 font-bold text-text-primary">Agenda &amp; Tiket Digital</h1>
           <p className="text-[14px] text-text-secondary">
-            Pilih jadwal di sisi kiri untuk meninjau tiket antrean, mencetak PDF, atau mengubah jadwal.
+            Pantau jadwal periksa, cetak tiket antrean, atau ubah jadwal kunjungan Anda.
           </p>
         </div>
         <Link href="/daftar-periksa">

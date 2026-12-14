@@ -8,14 +8,11 @@ import {
   BedDouble,
   CalendarCheck2,
   CalendarPlus,
-  FileText,
   Home,
   LayoutDashboard,
   Menu,
-  MessageSquare,
   Moon,
   PhoneCall,
-  Receipt,
   Stethoscope,
   Sun,
   UserRound,
@@ -41,12 +38,6 @@ const PORTAL_PUBLIC_SHORTCUTS = [
   { href: '/', label: 'Beranda Publik', Icon: Home },
   { href: '/jadwal-dokter', label: 'Jadwal Dokter', Icon: Stethoscope },
   { href: '/ketersediaan-bed', label: 'Ketersediaan Bed', Icon: BedDouble },
-] as const;
-
-const PORTAL_UPCOMING_NAV = [
-  { label: 'Tagihan & Pembayaran', Icon: Receipt, phase: 'Fase 2' },
-  { label: 'Rekam Medis & Lab', Icon: FileText, phase: 'Fase 2' },
-  { label: 'Telemedicine Chat', Icon: MessageSquare, phase: 'Fase 3' },
 ] as const;
 
 const AUTH_PREFIXES = ['/masuk', '/verifikasi-otp', '/daftar', '/lupa-pin'];
@@ -166,28 +157,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
-
-          {/* Roadmap Preview (1-Stop Service Phase 2-3) */}
-          <div className="space-y-1">
-            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
-              Segera Hadir
-            </p>
-            {PORTAL_UPCOMING_NAV.map(({ label, Icon, phase }) => (
-              <div
-                key={label}
-                aria-disabled="true"
-                className="flex min-h-[40px] items-center justify-between gap-2 rounded-xl px-3 text-[13px] text-text-tertiary opacity-75"
-              >
-                <span className="flex items-center gap-2.5 truncate">
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{label}</span>
-                </span>
-                <span className="shrink-0 rounded-md bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium">
-                  {phase}
-                </span>
-              </div>
-            ))}
-          </div>
         </div>
 
         {/* Bottom Account Summary & IGD Info */}
@@ -337,7 +306,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="leading-tight">
               <span className="block text-[16px] font-bold">RSA UGM Online</span>
               <span className="block text-[11px] font-medium text-text-secondary">
-                1-Stop Service Pasien
+                Layanan Pasien Terpadu
               </span>
             </span>
           </Link>
@@ -462,7 +431,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="space-y-2">
             <p className="text-[15px] font-bold text-text-primary">RSA UGM Online</p>
             <p className="leading-5">
-              Portal 1-Stop Service layanan pasien Rumah Sakit Akademik Universitas Gadjah Mada. Terintegrasi langsung dengan SIMRS dan V-Claim BPJS Kesehatan.
+              Portal layanan pasien resmi Rumah Sakit Akademik Universitas Gadjah Mada untuk pendaftaran rawat jalan Umum maupun BPJS Kesehatan, jadwal dokter, dan informasi ketersediaan tempat tidur.
             </p>
           </div>
           <div className="space-y-2">

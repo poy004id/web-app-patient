@@ -62,7 +62,7 @@ function DaftarForm() {
         (typeof window !== 'undefined' ? sessionStorage.getItem('rsa_otp_phone') || '' : '');
 
       if (!phone || !tempToken) {
-        setError('Sesi verifikasi OTP telah berakhir. Silakan ulangi dari halaman masuk.');
+        setError('Sesi verifikasi telah berakhir. Silakan minta kode verifikasi baru dari halaman masuk.');
         return;
       }
       if (name.trim().length < 2) {

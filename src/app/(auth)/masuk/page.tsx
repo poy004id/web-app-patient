@@ -161,28 +161,25 @@ function MasukForm() {
           </AppButton>
         </form>
 
-        <div className="relative flex items-center py-1">
-          <div className="grow border-t border-border" />
-          <span className="mx-3 shrink text-[12px] font-medium text-text-tertiary">atau</span>
-          <div className="grow border-t border-border" />
-        </div>
+        {googleEnabled ? (
+          <>
+            <div className="relative flex items-center py-1">
+              <div className="grow border-t border-border" />
+              <span className="mx-3 shrink text-[12px] font-medium text-text-tertiary">atau</span>
+              <div className="grow border-t border-border" />
+            </div>
 
-        <div className="space-y-2">
-          <AppButton
-            variant="secondary"
-            fullWidth
-            loading={googleLoading}
-            disabled={loading || !googleEnabled}
-            onClick={handleGoogleLogin}
-          >
-            Masuk dengan Google
-          </AppButton>
-          {!googleEnabled ? (
-            <p className="text-center text-[12px] leading-4 text-text-tertiary">
-              Login Google akan aktif otomatis setelah variabel Firebase Web diisi di <code>.env.local</code>.
-            </p>
-          ) : null}
-        </div>
+            <AppButton
+              variant="secondary"
+              fullWidth
+              loading={googleLoading}
+              disabled={loading}
+              onClick={handleGoogleLogin}
+            >
+              Masuk dengan Google
+            </AppButton>
+          </>
+        ) : null}
       </Card>
     </div>
   );

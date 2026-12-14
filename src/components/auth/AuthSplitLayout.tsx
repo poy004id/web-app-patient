@@ -33,7 +33,7 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
         <div className="mx-auto my-8 w-full max-w-md">{children}</div>
 
         <p className="text-center text-[12px] text-text-tertiary">
-          Rumah Sakit Akademik Universitas Gadjah Mada · Terlindungi enkripsi sesi `HttpOnly`
+          © Rumah Sakit Akademik Universitas Gadjah Mada
         </p>
       </div>
 
@@ -49,7 +49,7 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
             Satu akun untuk seluruh layanan kesehatan Anda &amp; keluarga.
           </h2>
           <p className="text-[16px] leading-6 text-white/85">
-            Daftar periksa rawat jalan Umum maupun BPJS Kesehatan, pantau jadwal kontrol poliklinik, dan cetak tiket antrean langsung dari browser Anda.
+            Daftar periksa rawat jalan Umum maupun BPJS Kesehatan, pantau jadwal kontrol poliklinik, dan cetak tiket antrean kapan saja tanpa perlu antre di loket.
           </p>
 
           <ul role="list" className="space-y-4 pt-2">
@@ -57,7 +57,7 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
               {
                 Icon: CalendarCheck2,
                 title: 'Pendaftaran Umum & BPJS Terintegrasi',
-                desc: 'Validasi rujukan V-Claim otomatis dan nomor antrean poliklinik langsung terbit.',
+                desc: 'Pengecekan surat rujukan BPJS Kesehatan otomatis dan nomor antrean poliklinik langsung terbit.',
               },
               {
                 Icon: Stethoscope,
@@ -66,8 +66,8 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
               },
               {
                 Icon: ShieldCheck,
-                title: 'Keamanan Data Medis Standar RS',
-                desc: 'Sesi browser dijaga melalui server-side HttpOnly cookie tanpa mengekspos token.',
+                title: 'Keamanan Data Medis Terjaga',
+                desc: 'Data pribadi dan riwayat layanan Anda dilindungi dengan sistem keamanan resmi rumah sakit.',
               },
             ].map(({ Icon, title, desc }) => (
               <li key={title} className="flex items-start gap-3.5">
