@@ -13,6 +13,11 @@ import {
   markPinVerified,
   PIN_STEPUP_TTL_MS,
 } from '@/lib/utils/pinStepUp';
+import {
+  deriveActiveConsultations,
+  deriveConsultationHistory,
+  formatMmSs,
+} from '@/lib/utils/telemedicine';
 
 describe('Hospital BPJS & Appointment SOP Rules', () => {
   const today = '2026-12-11';
@@ -130,5 +135,101 @@ describe('Smart Step-Up PIN Verification Window', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('Telemedicine Consultation Lifecycle Rules', () => {
+  const now = new Date('2026-12-14T10:00:00.000Z').getTime();
+
+  it('orders active consultations (payment > chat > waiting) and ignores expired/legacy rooms', () => {
+    const active = deriveActiveConsultations(
+      [
+        {
+          id: 1,
+          patient_id: 10,
+          doctor_emp_id: 100,
+          status: 'pending_doctor',
+          is_free: false,
+          price: 150000,
+          created_at: '2026-12-14T09:58:00.000Z',
+          expires_at: '2026-12-14T10:05:00.000Z',
+        },
+        {
+          id: 2,
+          patient_id: 10,
+          doctor_emp_id: 101,
+          status: 'accepted_waiting_payment',
+          is_free: false,
+          price: 175000,
+          created_at: '2026-12-14T09:50:00.000Z',
+          expires_at: '2026-12-14T10:10:00.000Z',
+        },
+        {
+          id: 3,
+          patient_id: 10,
+          doctor_emp_id: 102,
+          status: 'active',
+          is_free: false,
+          room_id: 'room-3',
+          created_at: '2026-12-14T09:40:00.000Z',
+          expires_at: '2026-12-14T09:55:00.000Z',
+        },
+      ],
+      [
+        {
+          roomId: 'room-3',
+          roomName: 'dr. Budi',
+          status: 'active',
+          patientId: 10,
+          patientName: 'Pasien A',
+          doctorName: 'dr. Budi',
+          consultExpiresAt: '2026-12-14T10:25:00.000Z',
+        },
+        {
+          roomId: 'legacy-room-uuid',
+          roomName: 'dr. Lama',
+          status: 'active',
+          patientId: 10,
+          patientName: 'Pasien A',
+          doctorName: 'dr. Lama',
+          lastMessageTime: '2026-01-01T00:00:00.000Z',
+        },
+      ],
+      now,
+    );
+
+    expect(active.map((a) => a.kind)).toEqual(['payment', 'chat', 'waiting']);
+  });
+
+  it('classifies unpaid expired requests and archives legacy rooms in history', () => {
+    const history = deriveConsultationHistory(
+      [
+        {
+          id: 10,
+          patient_id: 1,
+          doctor_emp_id: 200,
+          status: 'expired',
+          is_free: false,
+          responded_at: '2026-12-14T09:00:00.000Z',
+          created_at: '2026-12-14T08:55:00.000Z',
+          expires_at: '2026-12-14T09:15:00.000Z',
+        },
+      ],
+      [
+        {
+          roomId: 'legacy-1',
+          roomName: 'dr. Arsip',
+          status: 'closed',
+          patientId: 1,
+          patientName: 'Pasien A',
+          doctorName: 'dr. Arsip',
+          lastMessageTime: '2026-11-01T10:00:00.000Z',
+        },
+      ],
+      now,
+    );
+
+    expect(history.map((h) => h.status)).toEqual(['unpaid', 'archived']);
+    expect(formatMmSs(125)).toBe('02:05');
   });
 });

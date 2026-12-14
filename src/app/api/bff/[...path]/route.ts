@@ -18,6 +18,8 @@ const ALLOWED_TOP_SEGMENTS = new Set([
   'admission-plan',
   'inform-consents',
   'medical-record',
+  'telemedicine',
+  'system-config',
   'clinics',
   'bpjs-clinics',
   'schedules',
