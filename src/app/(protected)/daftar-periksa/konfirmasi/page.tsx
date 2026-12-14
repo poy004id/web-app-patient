@@ -367,12 +367,11 @@ export default function KonfirmasiDaftarPeriksaPage() {
 
   if (!draft) {
     return (
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-8">
-          <Skeleton className="h-48 w-full" />
-        </div>
-        <div className="hidden lg:col-span-4 lg:block">
-          <Skeleton className="h-64 w-full" />
+      <div className="space-y-4">
+        <Skeleton className="h-24 w-full" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <Skeleton className="h-72 w-full lg:col-span-7" />
+          <Skeleton className="h-72 w-full lg:col-span-5" />
         </div>
       </div>
     );
@@ -389,8 +388,8 @@ export default function KonfirmasiDaftarPeriksaPage() {
   };
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-      <div className="space-y-5 lg:col-span-8">
+    <div className="space-y-5">
+      {/* Full-width Header & Unified 4-Step Clickable Stepper */}
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <button
@@ -467,58 +466,88 @@ export default function KonfirmasiDaftarPeriksaPage() {
         </AlertBanner>
       ) : null}
 
-      {/* Summary Card */}
-      <Card elevation="e1" className="divide-y divide-border p-5">
-        <InfoRow
-          icon={<UserRound className="h-5 w-5" aria-hidden="true" />}
-          label="Nama Pasien"
-          value={draft.patient.name || draft.patient.person_nm}
-        />
-        <InfoRow
-          icon={<ShieldCheck className="h-5 w-5" aria-hidden="true" />}
-          label="Penjamin"
-          value={
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusChip tone={draft.payer === 'bpjs' ? 'success' : 'info'}>
-                {resolvedPayplan.label}
-              </StatusChip>
-              {draft.referral?.insRefNumber ? (
-                <span className="font-mono text-[13px] text-text-secondary tabular-nums">
-                  Rujukan: {draft.referral.insRefNumber}
-                </span>
-              ) : null}
-            </div>
-          }
-        />
-        <InfoRow
-          icon={<Stethoscope className="h-5 w-5" aria-hidden="true" />}
-          label="Dokter & Poliklinik"
-          value={
-            <div>
-              <p className="font-bold">{draft.schedule.dr_nm}</p>
-              <p className="text-[13px] text-text-secondary">
-                {draft.schedule.clinic_nm || draft.referral?.poliNama}
-              </p>
-            </div>
-          }
-        />
-        <InfoRow
-          icon={<Calendar className="h-5 w-5" aria-hidden="true" />}
-          label="Hari & Tanggal Periksa"
-          value={formatFullDate(draft.selectedDate)}
-        />
-        <InfoRow
-          icon={<Clock className="h-5 w-5" aria-hidden="true" />}
-          label="Jam Praktik"
-          value={
-            <span className="tabular-nums">
-              {formatTimeRange(draft.schedule.start_time, draft.schedule.stop_time)}
-            </span>
-          }
-        />
-      </Card>
+      {/* Full-width 12-col Non-Redundant Checkout Split (Summary Left + Form/Submit Right) */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        {/* Left: Single Source Summary Card with inline Quick Edit */}
+        <Card elevation="e1" className="divide-y divide-border p-5 lg:col-span-7">
+          <InfoRow
+            icon={<UserRound className="h-5 w-5" aria-hidden="true" />}
+            label="Nama Pasien"
+            value={draft.patient.name || draft.patient.person_nm}
+            action={
+              <button
+                type="button"
+                onClick={() => goBackToStep(0)}
+                className="text-[13px] font-semibold text-primary hover:underline cursor-pointer"
+              >
+                Ganti
+              </button>
+            }
+          />
+          <InfoRow
+            icon={<ShieldCheck className="h-5 w-5" aria-hidden="true" />}
+            label="Penjamin"
+            value={
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusChip tone={draft.payer === 'bpjs' ? 'success' : 'info'}>
+                  {resolvedPayplan.label}
+                </StatusChip>
+                {draft.referral?.insRefNumber ? (
+                  <span className="font-mono text-[13px] text-text-secondary tabular-nums">
+                    Rujukan: {draft.referral.insRefNumber}
+                  </span>
+                ) : null}
+              </div>
+            }
+            action={
+              <button
+                type="button"
+                onClick={() => goBackToStep(1)}
+                className="text-[13px] font-semibold text-primary hover:underline cursor-pointer"
+              >
+                Ubah
+              </button>
+            }
+          />
+          <InfoRow
+            icon={<Stethoscope className="h-5 w-5" aria-hidden="true" />}
+            label="Dokter & Poliklinik"
+            value={
+              <div>
+                <p className="font-bold">{draft.schedule.dr_nm}</p>
+                <p className="text-[13px] text-text-secondary">
+                  {draft.schedule.clinic_nm || draft.referral?.poliNama}
+                </p>
+              </div>
+            }
+            action={
+              <button
+                type="button"
+                onClick={() => goBackToStep(2)}
+                className="text-[13px] font-semibold text-primary hover:underline cursor-pointer"
+              >
+                Ubah
+              </button>
+            }
+          />
+          <InfoRow
+            icon={<Calendar className="h-5 w-5" aria-hidden="true" />}
+            label="Hari & Tanggal Periksa"
+            value={formatFullDate(draft.selectedDate)}
+          />
+          <InfoRow
+            icon={<Clock className="h-5 w-5" aria-hidden="true" />}
+            label="Jam Praktik"
+            value={
+              <span className="tabular-nums">
+                {formatTimeRange(draft.schedule.start_time, draft.schedule.stop_time)}
+              </span>
+            }
+          />
+        </Card>
 
-      <form onSubmit={handleConfirmClick} className="space-y-4">
+        {/* Right: WhatsApp + Consent + Primary Submit */}
+        <form onSubmit={handleConfirmClick} className="space-y-4 lg:sticky lg:top-20 lg:col-span-5">
         {/* WhatsApp Number */}
         <Card className="space-y-2 p-4">
           <label
@@ -573,6 +602,7 @@ export default function KonfirmasiDaftarPeriksaPage() {
 
         <AppButton
           type="submit"
+          size="lg"
           fullWidth
           loading={submitting || preflightLoading}
           disabled={Boolean(activeError) || !consentChecked}
@@ -580,6 +610,7 @@ export default function KonfirmasiDaftarPeriksaPage() {
           Konfirmasi Daftar Periksa
         </AppButton>
       </form>
+      </div>
 
       {/* Billing Warning Confirmation Modal */}
       <ModalDialog
@@ -639,86 +670,6 @@ export default function KonfirmasiDaftarPeriksaPage() {
           </AppButton>
         </form>
       </ModalDialog>
-      </div>
-
-      {/* RIGHT STICKY LIVE SUMMARY PANEL (Identical 12-col layout as /daftar-periksa — zero width shift) */}
-      <aside className="hidden lg:sticky lg:top-20 lg:col-span-4 lg:block">
-        <Card elevation="e1" className="space-y-4 p-5">
-          <div className="border-b border-border pb-3">
-            <p className="text-[12px] font-semibold uppercase tracking-wider text-text-tertiary">
-              Ringkasan Pendaftaran
-            </p>
-            <h2 className="mt-0.5 text-[17px] leading-6 font-bold text-text-primary">
-              Daftar Periksa Rawat Jalan
-            </h2>
-          </div>
-
-          <dl className="space-y-3.5 text-[14px]">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <dt className="text-[12px] font-medium text-text-secondary">1. Pasien</dt>
-                <dd className="mt-0.5 font-bold text-text-primary break-words">
-                  {draft.patient.name || draft.patient.person_nm}
-                </dd>
-              </div>
-              <button
-                type="button"
-                onClick={() => goBackToStep(0)}
-                className="shrink-0 text-[12px] font-semibold text-primary hover:underline cursor-pointer"
-              >
-                Ganti
-              </button>
-            </div>
-
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <dt className="text-[12px] font-medium text-text-secondary">2. Penjamin</dt>
-                <dd className="mt-0.5 font-semibold text-text-primary">{resolvedPayplan.label}</dd>
-                {draft.payer === 'bpjs' && draft.referral ? (
-                  <dd className="mt-1 text-[12px] text-text-secondary">
-                    Poli Rujukan:{' '}
-                    <strong className="text-text-primary">{draft.referral.poliNama}</strong>
-                  </dd>
-                ) : null}
-              </div>
-              <button
-                type="button"
-                onClick={() => goBackToStep(1)}
-                className="shrink-0 text-[12px] font-semibold text-primary hover:underline cursor-pointer"
-              >
-                Ubah
-              </button>
-            </div>
-
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <dt className="text-[12px] font-medium text-text-secondary">
-                  3. Poliklinik &amp; Jadwal
-                </dt>
-                <dd className="mt-0.5 font-semibold text-text-primary">
-                  {draft.schedule.dr_nm}
-                </dd>
-                <dd className="text-[12px] text-text-secondary">
-                  {draft.schedule.clinic_nm || draft.referral?.poliNama} ·{' '}
-                  {formatFullDate(draft.selectedDate)}
-                </dd>
-              </div>
-              <button
-                type="button"
-                onClick={() => goBackToStep(2)}
-                className="shrink-0 text-[12px] font-semibold text-primary hover:underline cursor-pointer"
-              >
-                Ubah
-              </button>
-            </div>
-          </dl>
-
-          <div className="rounded-xl bg-surface-muted p-3 text-[12px] leading-4 text-text-secondary">
-            Perlu mengubah data? Klik <strong>Ganti</strong> atau <strong>Ubah</strong> di atas—pilihan
-            Anda sebelumnya tetap tersimpan.
-          </div>
-        </Card>
-      </aside>
     </div>
   );
 }
