@@ -7,8 +7,18 @@ import {
   COOKIE_REFRESH_TOKEN,
   getOrCreateDeviceId,
 } from '@/lib/bff/cookies';
+import {
+  clearPinStepUpCookie,
+  COOKIE_PIN_VERIFIED,
+  requiresPinStepUp,
+  verifyPinStepUpToken,
+} from '@/lib/bff/pinCookie';
 import { verifyCsrf } from '@/lib/bff/csrf';
-import { getBackendBaseUrl, refreshTokensSingleFlight } from '@/lib/bff/upstream';
+import {
+  getBackendBaseUrl,
+  getForwardedIpHeaders,
+  refreshTokensSingleFlight,
+} from '@/lib/bff/upstream';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,6 +55,21 @@ const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, private, max-age=0',
 };
 
+const SAFE_INLINE_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+]);
+
+const SAFE_ATTACHMENT_TYPES = new Set([
+  ...SAFE_INLINE_IMAGE_TYPES,
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]);
+
 function isAllowedUpstreamPath(segments: string[]): boolean {
   if (segments.length === 0) return false;
   if (segments.some((s) => s === '..' || s === '.' || s.includes('\\'))) return false;
@@ -74,6 +99,17 @@ async function handleProxy(
   const accessToken = req.cookies.get(COOKIE_ACCESS_TOKEN)?.value;
   const refreshToken = req.cookies.get(COOKIE_REFRESH_TOKEN)?.value;
 
+  // Enforce server-side signed PIN step-up cookie on sensitive PHI, billing, and telemedicine routes
+  if (requiresPinStepUp(segments)) {
+    const pinCookie = req.cookies.get(COOKIE_PIN_VERIFIED)?.value;
+    if (!verifyPinStepUpToken(pinCookie, deviceId)) {
+      return NextResponse.json(
+        { message: 'Verifikasi PIN keamanan diperlukan untuk mengakses data ini.', code: 'PIN_REQUIRED' },
+        { status: 403, headers: NO_STORE_HEADERS },
+      );
+    }
+  }
+
   const search = req.nextUrl.search || '';
   const targetUrl = `${getBackendBaseUrl()}/${joinedPath}${search}`;
 
@@ -86,7 +122,7 @@ async function handleProxy(
     if (joinedPath === 'auth/send-otp' && text) {
       try {
         const parsed = JSON.parse(text);
-        rawBodyText = JSON.stringify({ ...parsed, deviceId: parsed.deviceId || deviceId });
+        rawBodyText = JSON.stringify({ ...parsed, deviceId });
       } catch {
         rawBodyText = text;
       }
@@ -95,9 +131,12 @@ async function handleProxy(
     }
   }
 
+  const ipHeaders = getForwardedIpHeaders(req.headers);
+
   const executeUpstream = (bearerToken?: string) => {
     const headers: Record<string, string> = {
       'X-Device-ID': deviceId,
+      ...ipHeaders,
     };
     const contentType = req.headers.get('content-type');
     if (contentType) headers['Content-Type'] = contentType;
@@ -127,31 +166,48 @@ async function handleProxy(
           { status: 401, headers: NO_STORE_HEADERS },
         );
         clearAuthCookies(expiredRes, req);
+        clearPinStepUpCookie(expiredRes, req);
         return expiredRes;
       }
     }
 
-    const respContentType = upstreamRes.headers.get('content-type') || 'application/json';
+    const rawContentType = (upstreamRes.headers.get('content-type') || 'application/json')
+      .split(';')[0]
+      .trim()
+      .toLowerCase();
+    const isFileRoute = segments.includes('files');
     const isBinaryMedia =
-      respContentType.startsWith('image/') ||
-      respContentType.startsWith('application/pdf') ||
-      respContentType.startsWith('application/octet-stream');
+      isFileRoute ||
+      rawContentType.startsWith('image/') ||
+      rawContentType.startsWith('application/pdf') ||
+      rawContentType.startsWith('application/octet-stream');
 
-    const res = isBinaryMedia
-      ? new NextResponse(await upstreamRes.arrayBuffer(), {
-          status: upstreamRes.status,
-          headers: {
-            ...NO_STORE_HEADERS,
-            'Content-Type': respContentType,
-          },
-        })
-      : new NextResponse(await upstreamRes.text(), {
-          status: upstreamRes.status,
-          headers: {
-            ...NO_STORE_HEADERS,
-            'Content-Type': respContentType,
-          },
-        });
+    let res: NextResponse;
+    if (isBinaryMedia && upstreamRes.ok) {
+      const safeType = SAFE_ATTACHMENT_TYPES.has(rawContentType)
+        ? rawContentType
+        : 'application/octet-stream';
+      const disposition = SAFE_INLINE_IMAGE_TYPES.has(safeType) ? 'inline' : 'attachment';
+      res = new NextResponse(await upstreamRes.arrayBuffer(), {
+        status: upstreamRes.status,
+        headers: {
+          ...NO_STORE_HEADERS,
+          'Content-Type': safeType,
+          'Content-Disposition': disposition,
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Security-Policy': "default-src 'none'; sandbox",
+        },
+      });
+    } else {
+      res = new NextResponse(await upstreamRes.text(), {
+        status: upstreamRes.status,
+        headers: {
+          ...NO_STORE_HEADERS,
+          'Content-Type': upstreamRes.headers.get('content-type') || 'application/json',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    }
 
     if (rotatedTokens) {
       applyAuthCookies(res, req, { ...rotatedTokens, deviceId });

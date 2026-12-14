@@ -1,10 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-import { refreshTokensSingleFlight } from '@/lib/bff/upstream';
+import { getForwardedIpHeaders, refreshTokensSingleFlight } from '@/lib/bff/upstream';
 import { verifyCsrf } from '@/lib/bff/csrf';
-import { getCookiePath } from '@/lib/bff/cookies';
+import { COOKIE_DEVICE_ID, getCookiePath } from '@/lib/bff/cookies';
+import {
+  COOKIE_PIN_VERIFIED,
+  createPinStepUpToken,
+  PIN_COOKIE_TTL_SECONDS,
+  requiresPinStepUp,
+  verifyPinStepUpToken,
+} from '@/lib/bff/pinCookie';
 import { getBffUrl } from '@/lib/api/client';
 import { PATCH as authPatch, POST as authPost } from '@/app/api/bff/auth/[action]/route';
+import { GET as bffGet } from '@/app/api/bff/[...path]/route';
 
 describe('BFF Single-Flight Refresh Token Rotation', () => {
   it('coalesces 5 concurrent 401 refresh calls into exactly 1 upstream request', async () => {
@@ -174,5 +182,86 @@ describe('BFF /api/bff/auth/[action] passthrough routing', () => {
     const res = await authPatch(req, { params: Promise.resolve({ action: 'setup-pin' }) });
     expect(res.status).toBe(200);
     expect(capturedMethod).toBe('PATCH');
+  });
+});
+
+describe('BFF Security Hardening (PIN cookie, IP forwarding, File proxy)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('signs and verifies PIN step-up cookie bound to deviceId and TTL', () => {
+    const t0 = 1_700_000_000_000;
+    const token = createPinStepUpToken('dev-12345678', t0);
+    expect(verifyPinStepUpToken(token, 'dev-12345678', t0 + 1000)).toBe(true);
+    expect(verifyPinStepUpToken(token, 'other-device', t0 + 1000)).toBe(false);
+    expect(
+      verifyPinStepUpToken(token, 'dev-12345678', t0 + PIN_COOKIE_TTL_SECONDS * 1000 + 1),
+    ).toBe(false);
+    expect(verifyPinStepUpToken(`${token}tampered`, 'dev-12345678', t0 + 1000)).toBe(false);
+  });
+
+  it('identifies sensitive routes requiring server-side PIN step-up', () => {
+    expect(requiresPinStepUp(['medical-record', 'visits'])).toBe(true);
+    expect(requiresPinStepUp(['patient', 'billing', 'list'])).toBe(true);
+    expect(requiresPinStepUp(['patient', 'billing', 'payment-instructions'])).toBe(false);
+    expect(requiresPinStepUp(['telemedicine', 'request', '12', 'pay'])).toBe(true);
+    expect(requiresPinStepUp(['telemedicine', 'socket', 'token'])).toBe(true);
+    expect(requiresPinStepUp(['telemedicine', 'rooms', 'room-1', 'messages'])).toBe(true);
+    expect(requiresPinStepUp(['telemedicine', 'rooms'])).toBe(false);
+    expect(requiresPinStepUp(['telemedicine', 'doctors'])).toBe(false);
+  });
+
+  it('rejects /api/bff/medical-record/visits with 403 PIN_REQUIRED without valid PIN cookie', async () => {
+    const req = new NextRequest('http://localhost:3000/api/bff/medical-record/visits', {
+      method: 'GET',
+      headers: { cookie: `${COOKIE_DEVICE_ID}=dev-12345678` },
+    });
+    const res = await bffGet(req, { params: Promise.resolve({ path: ['medical-record', 'visits'] }) });
+    expect(res.status).toBe(403);
+    const json = await res.json();
+    expect(json.code).toBe('PIN_REQUIRED');
+  });
+
+  it('sanitizes HTML/SVG responses on /files/ routes with sandbox CSP and attachment disposition', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('<svg onload="alert(1)"></svg>', {
+        status: 200,
+        headers: { 'Content-Type': 'image/svg+xml' },
+      })),
+    );
+
+    const deviceId = 'dev-file-test-1234';
+    const pinToken = createPinStepUpToken(deviceId);
+    const req = new NextRequest(
+      'http://localhost:3000/api/bff/telemedicine/rooms/r1/files/f1',
+      {
+        method: 'GET',
+        headers: {
+          cookie: `${COOKIE_DEVICE_ID}=${deviceId}; ${COOKIE_PIN_VERIFIED}=${pinToken}`,
+        },
+      },
+    );
+
+    const res = await bffGet(req, {
+      params: Promise.resolve({ path: ['telemedicine', 'rooms', 'r1', 'files', 'f1'] }),
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('application/octet-stream');
+    expect(res.headers.get('content-disposition')).toBe('attachment');
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(res.headers.get('content-security-policy')).toContain('sandbox');
+  });
+
+  it('extracts client IP headers for upstream forwarding', () => {
+    const headers = new Headers({
+      'x-forwarded-for': '203.0.113.10, 10.0.0.1',
+      'x-real-ip': '203.0.113.10',
+    });
+    expect(getForwardedIpHeaders(headers)).toEqual({
+      'X-Forwarded-For': '203.0.113.10, 10.0.0.1',
+      'X-Real-IP': '203.0.113.10',
+    });
   });
 });

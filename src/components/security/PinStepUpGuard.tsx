@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 import { AlertBanner, AppButton, Card } from '@/components/ui/Primitives';
 import { ApiError, bffFetch } from '@/lib/api/client';
-import { isPinVerified, markPinVerified } from '@/lib/utils/pinStepUp';
+import { PIN_REQUIRED_EVENT } from '@/lib/api/events';
+import { clearPinVerification, isPinVerified, markPinVerified } from '@/lib/utils/pinStepUp';
 
 /**
  * Smart Step-Up Authentication Guard for sensitive PHI & Billing routes (/tagihan, /rekam-medis):
@@ -28,7 +29,16 @@ export function PinStepUpGuard({
   const [error, setError] = useState<string | null>(null);
   const [lockSeconds, setLockSeconds] = useState(0);
 
-  // Auto-relock if tab stays idle past TTL
+  // Auto-relock if tab stays idle past TTL or if server BFF rejects with PIN_REQUIRED
+  useEffect(() => {
+    const handleServerPinRequired = () => {
+      clearPinVerification();
+      setUnlocked(false);
+    };
+    window.addEventListener(PIN_REQUIRED_EVENT, handleServerPinRequired);
+    return () => window.removeEventListener(PIN_REQUIRED_EVENT, handleServerPinRequired);
+  }, []);
+
   useEffect(() => {
     if (!unlocked) return;
     const timer = setInterval(() => {

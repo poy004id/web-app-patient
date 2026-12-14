@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import dayjs from 'dayjs';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -32,7 +31,7 @@ import {
   useTelemedicineRequestStatus,
 } from '@/lib/hooks/useTelemedicine';
 import { formatMmSs, getRejectionCategoryLabel } from '@/lib/utils/telemedicine';
-import { formatRupiah } from '@/lib/utils/format';
+import { formatRupiah, parseDbDate } from '@/lib/utils/format';
 
 export default function TelemedicineWaitingPage() {
   const params = useParams();
@@ -52,6 +51,7 @@ export default function TelemedicineWaitingPage() {
 
   const req = statusQuery.data;
   const isWaiting = req?.status === 'pending_doctor';
+  const isPreparingRoom = req?.status === 'active' && !req.room_id;
 
   // 1-second tick for countdown
   useEffect(() => {
@@ -62,11 +62,19 @@ export default function TelemedicineWaitingPage() {
 
   const expiresAt = req?.expires_at;
   const remainingSeconds = useMemo(() => {
-    if (!expiresAt || !isWaiting) return 0;
-    const expiry = new Date(expiresAt).getTime();
-    if (!Number.isFinite(expiry)) return 0;
-    return Math.max(0, Math.floor((expiry - nowMs) / 1000));
-  }, [expiresAt, isWaiting, nowMs]);
+    if (!isWaiting) return 0;
+    if (expiresAt) {
+      const parsed = parseDbDate(expiresAt);
+      const expiry = parsed ? parsed.valueOf() : new Date(expiresAt).getTime();
+      if (Number.isFinite(expiry)) {
+        return Math.max(0, Math.floor((expiry - nowMs) / 1000));
+      }
+    }
+    if (typeof req?.expires_in_seconds === 'number') {
+      return Math.max(0, req.expires_in_seconds);
+    }
+    return 0;
+  }, [expiresAt, isWaiting, nowMs, req?.expires_in_seconds]);
 
   // Refetch once when countdown reaches 0
   useEffect(() => {
@@ -76,11 +84,16 @@ export default function TelemedicineWaitingPage() {
     }
   }, [isWaiting, req?.expires_at, remainingSeconds, statusQuery]);
 
-  // Auto-redirect when doctor accepts
+  // Auto-redirect when doctor accepts or consultation already completed
   useEffect(() => {
     if (!req) return;
-    if (req.status === 'active' && req.room_id) {
-      showToast('Dokter menyetujui konsultasi! Membuka ruang chat...', 'success');
+    if ((req.status === 'active' || req.status === 'completed') && req.room_id) {
+      showToast(
+        req.status === 'completed'
+          ? 'Konsultasi telah selesai. Membuka arsip percakapan...'
+          : 'Dokter menyetujui konsultasi! Membuka ruang chat...',
+        'success',
+      );
       router.replace(`/telemedicine/chat/${encodeURIComponent(req.room_id)}`);
     } else if (req.status === 'accepted_waiting_payment') {
       showToast('Dokter menyetujui permintaan Anda. Silakan selesaikan pembayaran.', 'info');
@@ -134,22 +147,28 @@ export default function TelemedicineWaitingPage() {
   const isFree = req.is_free || price === 0;
   const priceLabel = isFree ? 'Gratis' : formatRupiah(price);
   const isTerminal =
-    req.status === 'rejected' || req.status === 'expired' || req.status === 'canceled';
+    req.status === 'rejected' ||
+    req.status === 'expired' ||
+    req.status === 'canceled' ||
+    (req.status === 'completed' && !req.room_id);
+
+  const createdLabel = parseDbDate(req.created_at)?.format('HH.mm');
+  const expiresLabel = parseDbDate(req.expires_at)?.format('HH.mm');
 
   const steps: ConsultationStepItem[] = [
     {
       key: 'sent',
       label: 'Permintaan terkirim',
       status: 'done',
-      meta: req.created_at ? dayjs(req.created_at).format('HH.mm') + ' WIB' : undefined,
+      meta: createdLabel ? `${createdLabel} WIB` : undefined,
     },
     {
       key: 'review',
       label: 'Dokter meninjau keluhan',
       status: isWaiting ? 'active' : 'done',
       meta:
-        isWaiting && req.expires_at
-          ? `Batas respons pukul ${dayjs(req.expires_at).format('HH.mm')} WIB`
+        isWaiting && expiresLabel
+          ? `Batas respons pukul ${expiresLabel} WIB`
           : undefined,
     },
     ...(isFree
@@ -283,30 +302,42 @@ export default function TelemedicineWaitingPage() {
         </Card>
       ) : (
         <>
-          <Card className="space-y-4 text-center">
-            <div className="space-y-1">
-              <h1 className="text-[20px] font-bold text-text-primary">
-                Dokter sedang membaca keluhan Anda
+          {isPreparingRoom ? (
+            <Card className="space-y-3 text-center">
+              <h1 className="text-[18px] font-bold text-text-primary">
+                Menyiapkan ruang konsultasi...
               </h1>
               <p className="text-[13px] text-text-secondary">
-                Halaman ini akan berpindah otomatis begitu dokter merespons.
+                Dokter telah menyetujui permintaan Anda. Mohon tunggu beberapa detik sementara
+                ruang chat dibuka.
               </p>
-            </div>
+            </Card>
+          ) : (
+            <Card className="space-y-4 text-center">
+              <div className="space-y-1">
+                <h1 className="text-[20px] font-bold text-text-primary">
+                  Dokter sedang membaca keluhan Anda
+                </h1>
+                <p className="text-[13px] text-text-secondary">
+                  Halaman ini akan berpindah otomatis begitu dokter merespons.
+                </p>
+              </div>
 
-            <div className="py-3">
-              <p className="text-[44px] leading-none font-bold text-primary tabular-nums">
-                {formatMmSs(remainingSeconds)}
-              </p>
-              <p className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-text-secondary">
-                <Clock className="h-4 w-4" aria-hidden="true" />
-                <span>Sisa waktu respons dokter</span>
-              </p>
-            </div>
+              <div className="py-3">
+                <p className="text-[44px] leading-none font-bold text-primary tabular-nums">
+                  {formatMmSs(remainingSeconds)}
+                </p>
+                <p className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-text-secondary">
+                  <Clock className="h-4 w-4" aria-hidden="true" />
+                  <span>Sisa waktu respons dokter</span>
+                </p>
+              </div>
 
-            <p className="text-[12px] text-text-secondary">
-              Anda boleh membuka halaman lain. Status konsultasi tetap tampil di halaman Telemedicine.
-            </p>
-          </Card>
+              <p className="text-[12px] text-text-secondary">
+                Anda boleh membuka halaman lain. Status konsultasi tetap tampil di halaman Telemedicine.
+              </p>
+            </Card>
+          )}
 
           <Card>
             <ConsultationProgressSteps steps={steps} />

@@ -7,8 +7,13 @@ import {
   COOKIE_REFRESH_TOKEN,
   getOrCreateDeviceId,
 } from '@/lib/bff/cookies';
+import { applyPinStepUpCookie, clearPinStepUpCookie } from '@/lib/bff/pinCookie';
 import { verifyCsrf } from '@/lib/bff/csrf';
-import { getBackendBaseUrl, refreshTokensSingleFlight } from '@/lib/bff/upstream';
+import {
+  getBackendBaseUrl,
+  getForwardedIpHeaders,
+  refreshTokensSingleFlight,
+} from '@/lib/bff/upstream';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,9 +44,8 @@ async function forwardPassthroughAuth(
 
   const incomingBody = await req.json().catch(() => ({}));
   const bodyToSend =
-    action === 'send-otp'
-      ? { ...incomingBody, deviceId: incomingBody.deviceId || deviceId }
-      : incomingBody;
+    action === 'send-otp' ? { ...incomingBody, deviceId } : incomingBody;
+  const ipHeaders = getForwardedIpHeaders(req.headers);
 
   const callUpstream = (bearer?: string) =>
     fetch(`${baseUrl}/auth/${action}`, {
@@ -49,6 +53,7 @@ async function forwardPassthroughAuth(
       headers: {
         'Content-Type': 'application/json',
         'X-Device-ID': deviceId,
+        ...ipHeaders,
         ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
       },
       body: JSON.stringify(bodyToSend),
@@ -77,6 +82,7 @@ async function forwardPassthroughAuth(
           { status: 401, headers: NO_STORE_HEADERS },
         );
         clearAuthCookies(expiredRes, req);
+        clearPinStepUpCookie(expiredRes, req);
         return expiredRes;
       }
     }
@@ -94,6 +100,10 @@ async function forwardPassthroughAuth(
       applyAuthCookies(res, req, { ...rotatedTokens, deviceId });
     } else if (isNewDevice) {
       applyDeviceCookie(res, req, deviceId);
+    }
+
+    if (upstreamRes.ok && (action === 'verify-pin' || action === 'setup-pin')) {
+      applyPinStepUpCookie(res, req, deviceId);
     }
 
     return res;
@@ -242,6 +252,7 @@ export async function POST(
       { status: 200, headers: NO_STORE_HEADERS },
     );
     clearAuthCookies(res, req);
+    clearPinStepUpCookie(res, req);
     return res;
   }
 
@@ -250,6 +261,7 @@ export async function POST(
   }
 
   const incomingBody = await req.json().catch(() => ({}));
+  const ipHeaders = getForwardedIpHeaders(req.headers);
 
   if (action === 'login') {
     const upstreamRes = await fetch(`${baseUrl}/auth/login`, {
@@ -257,6 +269,7 @@ export async function POST(
       headers: {
         'Content-Type': 'application/json',
         'X-Device-ID': deviceId,
+        ...ipHeaders,
       },
       body: JSON.stringify({
         phone: incomingBody.phone,
@@ -299,6 +312,7 @@ export async function POST(
       { status: 200, headers: NO_STORE_HEADERS },
     );
     applyAuthCookies(res, req, { accessToken, refreshToken, deviceId });
+    applyPinStepUpCookie(res, req, deviceId);
     return res;
   }
 
@@ -308,6 +322,7 @@ export async function POST(
       headers: {
         'Content-Type': 'application/json',
         'X-Device-ID': deviceId,
+        ...ipHeaders,
       },
       body: JSON.stringify({
         idToken: incomingBody.idToken,
@@ -347,6 +362,7 @@ export async function POST(
       headers: {
         'Content-Type': 'application/json',
         'X-Device-ID': deviceId,
+        ...ipHeaders,
       },
       body: JSON.stringify({
         phone: incomingBody.phone,
@@ -387,6 +403,7 @@ export async function POST(
       { status: 200, headers: NO_STORE_HEADERS },
     );
     applyAuthCookies(res, req, { accessToken, refreshToken, deviceId });
+    applyPinStepUpCookie(res, req, deviceId);
     return res;
   }
 

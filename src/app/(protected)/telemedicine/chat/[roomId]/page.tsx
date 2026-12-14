@@ -402,25 +402,32 @@ function TelemedicineChatContent() {
     e.target.value = '';
     if (!file) return;
 
-    if (file.type.startsWith('image/')) {
-      const prepared = await compressImageForChat(file);
-      if (!prepared) {
-        showToast('Ukuran foto terlalu besar. Silakan pilih foto lain.', 'danger');
+    try {
+      if (file.type.startsWith('image/')) {
+        const prepared = await compressImageForChat(file);
+        if (!prepared) {
+          showToast('Ukuran foto terlalu besar. Silakan pilih foto lain.', 'danger');
+          return;
+        }
+        setPendingUpload({ kind: 'image', ...prepared });
+        setUploadCaption('');
         return;
       }
-      setPendingUpload({ kind: 'image', ...prepared });
-      setUploadCaption('');
-      return;
-    }
 
-    const maxKb = Math.floor(MAX_DOCUMENT_BYTES / 1024);
-    const preparedDoc = await readDocumentForChat(file);
-    if (!preparedDoc) {
-      showToast(`Ukuran dokumen melebihi batas maksimal ${maxKb} KB.`, 'danger');
-      return;
+      const maxKb = Math.floor(MAX_DOCUMENT_BYTES / 1024);
+      const preparedDoc = await readDocumentForChat(file);
+      if (!preparedDoc) {
+        showToast(`Ukuran dokumen melebihi batas maksimal ${maxKb} KB.`, 'danger');
+        return;
+      }
+      setPendingUpload({ kind: 'document', ...preparedDoc });
+      setUploadCaption('');
+    } catch {
+      showToast(
+        'Format berkas tidak dapat diproses oleh browser (mis. HEIC). Gunakan JPG, PNG, atau PDF.',
+        'danger',
+      );
     }
-    setPendingUpload({ kind: 'document', ...preparedDoc });
-    setUploadCaption('');
   };
 
   const handleConfirmSendAttachment = () => {
@@ -473,6 +480,9 @@ function TelemedicineChatContent() {
   };
 
   const isEndingSoon = !isClosed && remainingMs !== null && remainingMs <= 5 * 60 * 1000;
+  const isResolvingIdentity =
+    roomDetailQuery.isLoading || roomsQuery.isLoading || requestsQuery.isLoading;
+  const missingPatientIdentity = !isClosed && !isResolvingIdentity && !patientId;
 
   return (
     <div className="mx-auto flex h-[calc(100dvh-7.5rem)] max-w-4xl flex-col gap-3">
@@ -516,7 +526,22 @@ function TelemedicineChatContent() {
       </Card>
 
       {/* Connection / Session Status Banner */}
-      {!isClosed && !isConnected ? (
+      {missingPatientIdentity ? (
+        <div className="flex shrink-0 items-center justify-between gap-3 rounded-2xl border border-danger-outline bg-danger-bg px-4 py-2.5 text-[13px] text-danger-text">
+          <span>Data pasien untuk ruang konsultasi ini tidak ditemukan.</span>
+          <AppButton
+            variant="secondary"
+            size="md"
+            onClick={() => {
+              void roomDetailQuery.refetch();
+              void roomsQuery.refetch();
+              void requestsQuery.refetch();
+            }}
+          >
+            Muat Ulang
+          </AppButton>
+        </div>
+      ) : !isClosed && !isConnected ? (
         <div className="flex shrink-0 items-center justify-between gap-3 rounded-2xl border border-warning-outline bg-warning-bg px-4 py-2.5 text-[13px] text-warning-text">
           <div className="flex items-center gap-2">
             <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -547,7 +572,12 @@ function TelemedicineChatContent() {
         noPadding
         className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface-muted/30"
       >
-        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+        <div
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+          className="flex-1 space-y-3 overflow-y-auto px-4 py-4"
+        >
           {hasMore ? (
             <div className="flex justify-center pb-2">
               <AppButton
@@ -717,7 +747,9 @@ function TelemedicineChatContent() {
               value={draftText}
               onChange={(e) => setDraftText(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
+                const isDesktopPointer =
+                  typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches;
+                if (isDesktopPointer && e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
                   handleSendText(e);
                 }

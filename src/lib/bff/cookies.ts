@@ -52,7 +52,7 @@ export function applyAuthCookies(
     sameSite: 'lax',
     secure,
     path,
-    maxAge: 60 * 60 * 24 * 7, // JWT expiry is still enforced by backend; kept until refresh/logout
+    maxAge: 60 * 60 * 12, // Short-lived cookie; backend enforces JWT exp and BFF rotates via refresh token
   });
 
   if (tokens.refreshToken) {

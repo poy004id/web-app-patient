@@ -50,7 +50,7 @@ import type {
   TelemedicinePaymentOrder,
 } from '@/lib/types/telemedicine';
 import { formatMmSs } from '@/lib/utils/telemedicine';
-import { formatRupiah } from '@/lib/utils/format';
+import { formatRupiah, parseDbDate } from '@/lib/utils/format';
 
 function TelemedicinePaymentContent() {
   const params = useParams();
@@ -116,9 +116,15 @@ function TelemedicinePaymentContent() {
     [payMutation, requestId, requestQuery, showToast],
   );
 
-  // Restore existing open bill idempotently if user returns to this page
+  // Restore existing open bill idempotently ONLY while waiting for payment (avoid racing post-paid redirect)
   useEffect(() => {
-    if (autoRestoredRef.current || orderData || !req?.billing_id || !req.active_payment_method) {
+    if (
+      autoRestoredRef.current ||
+      orderData ||
+      req?.status !== 'accepted_waiting_payment' ||
+      !req.billing_id ||
+      !req.active_payment_method
+    ) {
       return;
     }
     const openMethod = paymentMethods.find((m) => m.type === req.active_payment_method);
@@ -128,7 +134,7 @@ function TelemedicinePaymentContent() {
       void handleGeneratePayment(openMethod);
     }, 0);
     return () => clearTimeout(timer);
-  }, [req?.billing_id, req?.active_payment_method, paymentMethods, orderData, handleGeneratePayment]);
+  }, [req?.status, req?.billing_id, req?.active_payment_method, paymentMethods, orderData, handleGeneratePayment]);
 
   // Countdown tick for payment due_date
   useEffect(() => {
@@ -146,10 +152,12 @@ function TelemedicinePaymentContent() {
     }
   }, [orderStatusQuery.data, router, showToast]);
 
-  // Redirect if request already active or expired
+  // Redirect if request is still waiting for doctor, already active, or ended
   useEffect(() => {
     if (!req) return;
-    if (req.status === 'active' && req.room_id) {
+    if (req.status === 'pending_doctor') {
+      router.replace(`/telemedicine/menunggu/${req.id}`);
+    } else if ((req.status === 'active' || req.status === 'completed') && req.room_id) {
       router.replace(`/telemedicine/chat/${encodeURIComponent(req.room_id)}`);
     } else if (req.status === 'expired') {
       showToast('Waktu pembayaran habis. Silakan ajukan konsultasi kembali.', 'info');
@@ -162,7 +170,9 @@ function TelemedicinePaymentContent() {
   const remainingSeconds = useMemo(() => {
     const target = orderData?.payment.due_date || req?.expires_at;
     if (!target) return 0;
-    const diff = Math.floor((new Date(target).getTime() - nowMs) / 1000);
+    const parsed = parseDbDate(target);
+    const expiry = parsed ? parsed.valueOf() : new Date(target).getTime();
+    const diff = Math.floor((expiry - nowMs) / 1000);
     return Math.max(0, Number.isFinite(diff) ? diff : 0);
   }, [orderData?.payment.due_date, req?.expires_at, nowMs]);
 
@@ -231,9 +241,9 @@ function TelemedicinePaymentContent() {
       label: 'Pembayaran',
       status: 'active',
       meta: orderData?.payment.due_date
-        ? `Bayar sebelum ${dayjs(orderData.payment.due_date).format('HH.mm')} WIB`
+        ? `Bayar sebelum ${(parseDbDate(orderData.payment.due_date) ?? dayjs(orderData.payment.due_date)).format('HH.mm')} WIB`
         : req.expires_at
-          ? `Pilih metode sebelum ${dayjs(req.expires_at).format('HH.mm')} WIB`
+          ? `Pilih metode sebelum ${(parseDbDate(req.expires_at) ?? dayjs(req.expires_at)).format('HH.mm')} WIB`
           : 'Pilih metode pembayaran',
       trailing: priceLabel,
     },

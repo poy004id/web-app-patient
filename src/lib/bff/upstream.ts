@@ -1,8 +1,27 @@
 import type { TokenPair } from './cookies';
 
 export function getBackendBaseUrl(): string {
-  const raw = process.env.BACKEND_API_URL || 'https://api-dev.rsaugm.id/v1';
-  return raw.trim().replace(/\/$/, '');
+  const raw = process.env.BACKEND_API_URL?.trim();
+  if (!raw) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('BACKEND_API_URL wajib diatur pada environment produksi.');
+    }
+    return 'https://api-dev.rsaugm.id/v1';
+  }
+  return raw.replace(/\/$/, '');
+}
+
+/**
+ * Extracts original client IP headers from the incoming request (populated by reverse proxy)
+ * so upstream rate-limiting and audit logs see the real user IP instead of the Next.js server IP.
+ */
+export function getForwardedIpHeaders(headers: Headers): Record<string, string> {
+  const forwarded: Record<string, string> = {};
+  const xff = headers.get('x-forwarded-for')?.trim();
+  const realIp = headers.get('x-real-ip')?.trim();
+  if (xff) forwarded['X-Forwarded-For'] = xff;
+  if (realIp) forwarded['X-Real-IP'] = realIp;
+  return forwarded;
 }
 
 export type RefreshOutcome =

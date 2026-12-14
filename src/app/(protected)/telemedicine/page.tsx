@@ -28,6 +28,7 @@ import {
   StatusChip,
 } from '@/components/ui/Primitives';
 import { ModalDialog } from '@/components/ui/ModalDialog';
+import { PinStepUpGuard } from '@/components/security/PinStepUpGuard';
 import { RequestConsultationDialog } from '@/components/telemedicine/RequestConsultationDialog';
 import {
   useTelemedicineOnlineDoctors,
@@ -46,7 +47,7 @@ import {
   getHistoryStatusMeta,
   getRejectionCategoryLabel,
 } from '@/lib/utils/telemedicine';
-import { formatCardDate, formatRupiah } from '@/lib/utils/format';
+import { formatCardDate, formatRupiah, parseDbDate } from '@/lib/utils/format';
 
 dayjs.locale('id');
 
@@ -114,7 +115,8 @@ export default function TelemedicineHubPage() {
   const groupedHistory = useMemo(() => {
     const groups = new Map<string, ConsultationHistoryItem[]>();
     for (const item of filteredHistory) {
-      const label = dayjs(item.date).isValid() ? dayjs(item.date).format('MMMM YYYY') : 'Lainnya';
+      const parsed = parseDbDate(item.date) ?? dayjs(item.date);
+      const label = parsed.isValid() ? parsed.format('MMMM YYYY') : 'Lainnya';
       const arr = groups.get(label) ?? [];
       arr.push(item);
       groups.set(label, arr);
@@ -216,7 +218,7 @@ export default function TelemedicineHubPage() {
                     <span className="flex items-center gap-1.5 text-[12px] text-text-secondary tabular-nums">
                       <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       {item.deadline
-                        ? `Batas waktu ${dayjs(item.deadline).format('HH.mm')} WIB`
+                        ? `Batas waktu ${(parseDbDate(item.deadline) ?? dayjs(item.deadline)).format('HH.mm')} WIB`
                         : 'Timer 30 menit dimulai saat dokter membalas'}
                     </span>
 
@@ -388,9 +390,20 @@ export default function TelemedicineHubPage() {
                   return (
                     <Card key={doc.doctor_id} className="flex flex-col justify-between gap-4">
                       <div className="flex items-start gap-3.5">
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-container text-[16px] font-bold text-primary">
-                          {doc.doctor_name.replace(/^dr\.?\s*/i, '').slice(0, 1).toUpperCase()}
-                        </div>
+                        {doc.avatar ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={doc.avatar}
+                            alt={doc.doctor_name}
+                            width={48}
+                            height={48}
+                            className="h-12 w-12 shrink-0 rounded-2xl border border-border object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-container text-[16px] font-bold text-primary">
+                            {doc.doctor_name.replace(/^dr\.?\s*/i, '').slice(0, 1).toUpperCase()}
+                          </div>
+                        )}
                         <div className="min-w-0 flex-1 space-y-1">
                           <StatusChip tone="success">Online</StatusChip>
                           <h3 className="truncate text-[15px] font-bold text-text-primary">
@@ -528,14 +541,15 @@ export default function TelemedicineHubPage() {
         onClose={() => setSelectedDoctor(null)}
       />
 
-      {/* History Request Detail Modal (for rejected/expired/canceled items without chat room) */}
+      {/* History Request Detail Modal (clinical notes protected by Smart Step-Up PIN) */}
       <ModalDialog
         open={Boolean(selectedHistoryDetail)}
         onClose={() => setSelectedHistoryDetail(null)}
         title="Detail Permintaan Konsultasi"
       >
         {selectedHistoryDetail ? (
-          <div className="space-y-4">
+          <PinStepUpGuard sectionLabel="Detail Riwayat Konsultasi">
+            <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
               <StatusChip tone={getHistoryStatusMeta(selectedHistoryDetail.status).tone}>
                 {getHistoryStatusMeta(selectedHistoryDetail.status).label}
@@ -599,6 +613,7 @@ export default function TelemedicineHubPage() {
               ) : null}
             </dl>
           </div>
+          </PinStepUpGuard>
         ) : null}
       </ModalDialog>
     </div>

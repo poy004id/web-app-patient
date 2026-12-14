@@ -60,6 +60,10 @@ export function RequestConsultationDialog({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const effectivePatientId = selectedPatientId ?? firstVerifiedId;
+  const selectedPatientName = useMemo(
+    () => patientOptions.find((p) => p.numericId === effectivePatientId)?.name ?? null,
+    [patientOptions, effectivePatientId],
+  );
   const trimmedComplaint = complaint.trim();
   const canSubmit =
     Boolean(doctor) &&
@@ -237,6 +241,14 @@ export function RequestConsultationDialog({
             <div className="flex items-start gap-2 rounded-xl border border-danger-outline bg-danger-bg px-3.5 py-2.5 text-[13px] text-danger-text">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errorMsg}</span>
+            </div>
+          ) : null}
+
+          {selectedPatientName ? (
+            <div className="rounded-xl border border-border bg-surface-muted/50 px-3.5 py-2.5 text-[12px] text-text-secondary">
+              Pengajuan atas nama{' '}
+              <strong className="font-semibold text-text-primary">{selectedPatientName}</strong>{' '}
+              kepada <strong className="font-semibold text-text-primary">{doctor.doctor_name}</strong>.
             </div>
           ) : null}
 

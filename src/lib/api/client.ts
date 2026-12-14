@@ -1,4 +1,4 @@
-import { SESSION_EXPIRED_EVENT } from './events';
+import { PIN_REQUIRED_EVENT, SESSION_EXPIRED_EVENT } from './events';
 
 export class ApiError extends Error {
   status: number;
@@ -73,6 +73,18 @@ export async function bffFetch<T = any>(
     const code = json?.code || json?.data?.code;
     if (res.status === 401 && code === 'SESSION_EXPIRED' && typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
+    }
+    if (res.status === 403 && code === 'PIN_REQUIRED' && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(PIN_REQUIRED_EVENT));
+    }
+
+    if (res.status >= 500) {
+      throw new ApiError(
+        res.status,
+        'Layanan sedang mengalami gangguan sementara. Silakan coba beberapa saat lagi.',
+        code,
+        json,
+      );
     }
 
     const rawMsg = json?.message || json?.data?.message || 'Terjadi kesalahan pada permintaan Anda.';
