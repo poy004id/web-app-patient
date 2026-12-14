@@ -5,8 +5,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import {
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Clock,
   Copy,
   Printer,
@@ -22,8 +20,9 @@ import {
   StatusChip,
 } from '@/components/ui/Primitives';
 import { LocalQrisCard } from './LocalQrisCard';
+import { PaymentInstructionsCard } from './PaymentInstructionsCard';
 import { bffFetch } from '@/lib/api/client';
-import type { BillingDetail, PaymentInstructionGroup } from '@/lib/api/types';
+import type { BillingDetail } from '@/lib/api/types';
 import { formatFullDate, formatRupiah, parseDbDate } from '@/lib/utils/format';
 import { useToast } from '@/components/providers/Providers';
 
@@ -45,7 +44,6 @@ export function BillingDetailPanel({
   const [timeLeft, setTimeLeft] = useState('');
   const [isTimeLow, setIsTimeLow] = useState(false);
   const [expiredForUuid, setExpiredForUuid] = useState<string | null>(null);
-  const [instructionsOpen, setInstructionsOpen] = useState(false);
   const [checkingManual, setCheckingManual] = useState(false);
 
   const safeType: 'qris' | 'va' = type === 'va' ? 'va' : 'qris';
@@ -60,10 +58,16 @@ export function BillingDetailPanel({
   });
 
   const billing = detailQuery.data;
+  const effectiveMethod: 'qris' | 'va' =
+    billing?.payment_method === 'qris' || billing?.payment_method === 'va'
+      ? billing.payment_method
+      : billing?.type === 'qris' || billing?.type === 'va'
+        ? billing.type
+        : safeType;
   const isPaid = billing?.status === 'paid';
   const isQrisExpired = Boolean(
     billing &&
-      billing.type === 'qris' &&
+      effectiveMethod === 'qris' &&
       (expiredForUuid === uuid ||
         (billing.due_date &&
           dayjs().isAfter(parseDbDate(billing.due_date) || dayjs(billing.due_date)))),
@@ -117,16 +121,6 @@ export function BillingDetailPanel({
     return () => clearInterval(id);
   }, [billing?.due_date, isPaid, isQrisExpired, uuid]);
 
-  const instructionsQuery = useQuery<PaymentInstructionGroup[]>({
-    queryKey: ['billing', 'instructions', billing?.type || type, billing?.bic || ''],
-    queryFn: () =>
-      bffFetch<PaymentInstructionGroup[]>('/patient/billing/payment-instructions', {
-        params: { type: billing?.type || type, bic: billing?.bic || undefined },
-      }),
-    enabled: instructionsOpen && Boolean(billing),
-    staleTime: 3_600_000,
-  });
-
   const handleManualCheck = async () => {
     setCheckingManual(true);
     try {
@@ -160,8 +154,8 @@ export function BillingDetailPanel({
     );
   }
 
-  const isQris = billing.type === 'qris' && Boolean(billing.qr_string);
-  const isVa = billing.type === 'va' && Boolean(billing.va_number);
+  const isQris = effectiveMethod === 'qris' && Boolean(billing.qr_string);
+  const isVa = effectiveMethod === 'va' && Boolean(billing.va_number);
 
   return (
     <div className="space-y-4">
@@ -177,7 +171,7 @@ export function BillingDetailPanel({
                 {isPaid ? 'Lunas' : isQrisExpired ? 'Kedaluwarsa' : 'Menunggu Pembayaran'}
               </StatusChip>
               <StatusChip tone="info">
-                {billing.type === 'qris' ? 'QRIS' : billing.bank_name || 'Virtual Account'}
+                {effectiveMethod === 'qris' ? 'QRIS' : billing.bank_name || 'Virtual Account'}
               </StatusChip>
             </div>
             <h2 className="text-[20px] leading-7 font-bold text-text-primary">
@@ -188,15 +182,17 @@ export function BillingDetailPanel({
             </p>
           </div>
 
-          <AppButton
-            variant="tonal"
-            size="md"
-            className="no-print"
-            leftIcon={<Printer className="h-4 w-4" aria-hidden="true" />}
-            onClick={() => window.print()}
-          >
-            Cetak Bukti
-          </AppButton>
+          {isPaid ? (
+            <AppButton
+              variant="tonal"
+              size="md"
+              className="no-print"
+              leftIcon={<Printer className="h-4 w-4" aria-hidden="true" />}
+              onClick={() => window.print()}
+            >
+              Cetak Bukti Bayar
+            </AppButton>
+          ) : null}
         </div>
 
         {/* Payment Surface: Paid Banner OR Local QRIS OR Virtual Account */}
@@ -245,7 +241,7 @@ export function BillingDetailPanel({
                 {billing.va_number}
               </span>
               <AppButton
-                variant="tonal"
+                variant="primary"
                 size="md"
                 className="no-print"
                 leftIcon={<Copy className="h-4 w-4" aria-hidden="true" />}
@@ -259,10 +255,24 @@ export function BillingDetailPanel({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <span className="text-[13px] text-text-secondary">Total yang harus dibayar</span>
-              <span className="text-[22px] font-bold text-text-primary tabular-nums">
-                {formatRupiah(billing.billing_amount)}
-              </span>
+              <div>
+                <p className="text-[12px] text-text-secondary">Total yang harus dibayar</p>
+                <p className="text-[22px] font-bold text-text-primary tabular-nums">
+                  {formatRupiah(billing.billing_amount)}
+                </p>
+              </div>
+              <AppButton
+                variant="secondary"
+                size="md"
+                className="no-print"
+                leftIcon={<Copy className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => {
+                  navigator.clipboard?.writeText(String(billing.billing_amount || 0));
+                  showToast('Nominal tagihan berhasil disalin.', 'success');
+                }}
+              >
+                Salin Nominal
+              </AppButton>
             </div>
           </div>
         ) : (
@@ -276,8 +286,9 @@ export function BillingDetailPanel({
 
         {/* Manual Status Check Action */}
         {!isPaid && !isQrisExpired ? (
-          <div className="no-print">
+          <div className="no-print space-y-1.5">
             <AppButton
+              variant="secondary"
               fullWidth
               loading={checkingManual}
               leftIcon={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
@@ -285,53 +296,21 @@ export function BillingDetailPanel({
             >
               Periksa Status Pembayaran
             </AppButton>
+            <p className="text-center text-[12px] text-text-secondary">
+              Status pembayaran diperbarui otomatis setiap 15 detik.
+            </p>
           </div>
         ) : null}
 
-        {/* Dynamic Payment Instructions Accordion */}
-        {!isPaid && (isQris || isVa) ? (
-          <div className="no-print rounded-xl border border-border">
-            <button
-              type="button"
-              aria-expanded={instructionsOpen}
-              onClick={() => setInstructionsOpen((o) => !o)}
-              className="flex min-h-[48px] w-full items-center justify-between px-4 py-2.5 text-[14px] font-semibold text-text-primary hover:bg-surface-muted cursor-pointer"
-            >
-              <span>Panduan cara membayar</span>
-              {instructionsOpen ? (
-                <ChevronUp className="h-4 w-4 text-text-secondary" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="h-4 w-4 text-text-secondary" aria-hidden="true" />
-              )}
-            </button>
-            {instructionsOpen ? (
-              <div className="space-y-4 border-t border-border p-4 text-[13px] text-text-secondary">
-                {instructionsQuery.isLoading ? (
-                  <Skeleton className="h-20 w-full" />
-                ) : (instructionsQuery.data ?? []).length === 0 ? (
-                  <p>
-                    Gunakan aplikasi mobile banking atau ATM pilihan Anda, masukkan nomor tujuan atau pindai QRIS, lalu pastikan nominal sesuai tagihan.
-                  </p>
-                ) : (
-                  (instructionsQuery.data ?? []).map((group) => (
-                    <div key={group.title} className="space-y-2.5">
-                      <p className="font-bold text-text-primary">{group.title}</p>
-                      {group.channels.map((ch) => (
-                        <div key={ch.name} className="space-y-1 rounded-xl bg-surface-muted p-3">
-                          <p className="font-semibold text-text-primary">{ch.name}</p>
-                          <ol className="list-decimal space-y-1 pl-4">
-                            {ch.steps.map((s, i) => (
-                              <li key={i}>{s}</li>
-                            ))}
-                          </ol>
-                        </div>
-                      ))}
-                    </div>
-                  ))
-                )}
-              </div>
-            ) : null}
-          </div>
+        {/* Dynamic Payment Instructions (open by default on desktop/web) */}
+        {!isPaid && !isQrisExpired ? (
+          <PaymentInstructionsCard
+            type={effectiveMethod}
+            bic={billing.bic}
+            vaNumber={billing.va_number}
+            amount={billing.billing_amount}
+            defaultOpen
+          />
         ) : null}
 
         {/* Billing Metadata */}
@@ -378,6 +357,16 @@ export function BillingDetailPanel({
                     );
                   })}
                 </tbody>
+                <tfoot className="border-t border-border bg-surface-muted/60">
+                  <tr>
+                    <th scope="row" className="px-3.5 py-2.5 text-left font-bold text-text-primary">
+                      Total Tagihan
+                    </th>
+                    <td className="px-3.5 py-2.5 text-right font-bold text-primary tabular-nums">
+                      {formatRupiah(billing.billing_amount)}
+                    </td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
           </div>

@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import clsx from 'clsx';
 import {
@@ -27,18 +26,12 @@ import {
 } from '@/components/ui/Primitives';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 import { LocalQrisCard } from '@/components/billing/LocalQrisCard';
+import { PaymentInstructionsCard } from '@/components/billing/PaymentInstructionsCard';
 import {
   ConsultationProgressSteps,
   type ConsultationStepItem,
 } from '@/components/telemedicine/ConsultationProgressSteps';
 import { useToast } from '@/components/providers/Providers';
-import { bffFetch } from '@/lib/api/client';
-
-interface VaInstructionChannel {
-  channel?: string;
-  title?: string;
-  steps?: string[];
-}
 import {
   useCancelConsultationRequest,
   usePayConsultationRequest,
@@ -79,20 +72,6 @@ function TelemedicinePaymentContent() {
   const orderStatusQuery = useTelemedicineOrderStatus(orderData?.order_id || '', {
     enabled: Boolean(orderData?.order_id),
     refetchInterval: 10_000,
-  });
-
-  // Fetch dynamic VA payment instructions when VA is active
-  const vaInstructionsQuery = useQuery<VaInstructionChannel[]>({
-    queryKey: ['payment-instructions', orderData?.payment.bic || 'VA'],
-    queryFn: () =>
-      bffFetch<VaInstructionChannel[]>('/patient/billing/payment-instructions', {
-        params: {
-          type: 'va',
-          ...(orderData?.payment.bic ? { bic: orderData.payment.bic } : {}),
-        },
-      }),
-    enabled: orderData?.payment.type === 'va',
-    staleTime: 300_000,
   });
 
   const handleGeneratePayment = useCallback(
@@ -317,38 +296,26 @@ function TelemedicinePaymentContent() {
                         </p>
                       </div>
                       <AppButton
-                        variant="secondary"
+                        variant="primary"
                         size="md"
                         leftIcon={<Copy className="h-4 w-4" aria-hidden="true" />}
                         onClick={() => handleCopyVa(orderData.payment.va_number)}
                       >
-                        Salin
+                        Salin VA
                       </AppButton>
                     </div>
-
-                    {vaInstructionsQuery.data && vaInstructionsQuery.data.length > 0 ? (
-                      <div className="space-y-3 border-t border-border pt-3">
-                        <p className="text-[13px] font-bold text-text-primary">Cara Pembayaran</p>
-                        {vaInstructionsQuery.data.map((ch, idx) => (
-                          <details
-                            key={ch.channel || idx}
-                            open={idx === 0}
-                            className="rounded-xl border border-border bg-surface px-3.5 py-2.5"
-                          >
-                            <summary className="cursor-pointer text-[13px] font-semibold text-text-primary">
-                              {ch.channel || ch.title || 'Panduan Pembayaran'}
-                            </summary>
-                            <ol className="mt-2 list-decimal space-y-1 pl-5 text-[12px] leading-5 text-text-secondary">
-                              {(ch.steps ?? []).map((step: string, sIdx: number) => (
-                                <li key={sIdx}>{step}</li>
-                              ))}
-                            </ol>
-                          </details>
-                        ))}
-                      </div>
-                    ) : null}
                   </div>
                 )}
+
+                {!isBillExpired ? (
+                  <PaymentInstructionsCard
+                    type={orderData.payment.type === 'qris' ? 'qris' : 'va'}
+                    bic={orderData.payment.bic}
+                    vaNumber={orderData.payment.va_number}
+                    amount={orderData.payment.amount}
+                    defaultOpen
+                  />
+                ) : null}
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="text-[12px] text-text-secondary">
