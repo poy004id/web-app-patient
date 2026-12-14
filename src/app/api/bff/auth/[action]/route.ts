@@ -16,6 +16,95 @@ const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, private, max-age=0',
 };
 
+const PASSTHROUGH_AUTH_ACTIONS = new Set([
+  'send-otp',
+  'verify-otp',
+  'forgot-pin',
+  'setup-pin',
+  'verify-pin',
+  'send-session-otp',
+  'verify-session-otp',
+  'reset-pin-with-otp',
+]);
+
+async function forwardPassthroughAuth(
+  req: NextRequest,
+  action: string,
+  method: 'POST' | 'PATCH',
+): Promise<NextResponse> {
+  const { deviceId, isNew: isNewDevice } = getOrCreateDeviceId(req);
+  const accessToken = req.cookies.get(COOKIE_ACCESS_TOKEN)?.value;
+  const refreshToken = req.cookies.get(COOKIE_REFRESH_TOKEN)?.value;
+  const baseUrl = getBackendBaseUrl();
+
+  const incomingBody = await req.json().catch(() => ({}));
+  const bodyToSend =
+    action === 'send-otp'
+      ? { ...incomingBody, deviceId: incomingBody.deviceId || deviceId }
+      : incomingBody;
+
+  const callUpstream = (bearer?: string) =>
+    fetch(`${baseUrl}/auth/${action}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Device-ID': deviceId,
+        ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+      },
+      body: JSON.stringify(bodyToSend),
+      cache: 'no-store',
+    });
+
+  try {
+    let upstreamRes = await callUpstream(accessToken);
+    let rotatedTokens: { accessToken: string; refreshToken: string } | null = null;
+
+    // Authenticated auth actions (setup-pin, verify-pin, session-otp) may need token refresh on 401
+    if (
+      upstreamRes.status === 401 &&
+      refreshToken &&
+      action !== 'send-otp' &&
+      action !== 'verify-otp' &&
+      action !== 'forgot-pin'
+    ) {
+      const outcome = await refreshTokensSingleFlight(deviceId, refreshToken);
+      if (outcome.status === 'ok') {
+        rotatedTokens = outcome.tokens;
+        upstreamRes = await callUpstream(outcome.tokens.accessToken);
+      } else if (outcome.status === 'rejected') {
+        const expiredRes = NextResponse.json(
+          { message: 'Sesi Anda telah berakhir. Silakan masuk kembali.', code: 'SESSION_EXPIRED' },
+          { status: 401, headers: NO_STORE_HEADERS },
+        );
+        clearAuthCookies(expiredRes, req);
+        return expiredRes;
+      }
+    }
+
+    const respText = await upstreamRes.text();
+    const res = new NextResponse(respText, {
+      status: upstreamRes.status,
+      headers: {
+        ...NO_STORE_HEADERS,
+        'Content-Type': upstreamRes.headers.get('content-type') || 'application/json',
+      },
+    });
+
+    if (rotatedTokens) {
+      applyAuthCookies(res, req, { ...rotatedTokens, deviceId });
+    } else if (isNewDevice) {
+      applyDeviceCookie(res, req, deviceId);
+    }
+
+    return res;
+  } catch {
+    return NextResponse.json(
+      { message: 'Koneksi ke server layanan RSA UGM terganggu. Silakan coba beberapa saat lagi.' },
+      { status: 502, headers: NO_STORE_HEADERS },
+    );
+  }
+}
+
 async function fetchCurrentUser(accessToken: string, deviceId: string) {
   const res = await fetch(`${getBackendBaseUrl()}/users/me`, {
     method: 'GET',
@@ -154,6 +243,10 @@ export async function POST(
     );
     clearAuthCookies(res, req);
     return res;
+  }
+
+  if (PASSTHROUGH_AUTH_ACTIONS.has(action)) {
+    return forwardPassthroughAuth(req, action, 'POST');
   }
 
   const incomingBody = await req.json().catch(() => ({}));
@@ -295,6 +388,21 @@ export async function POST(
     );
     applyAuthCookies(res, req, { accessToken, refreshToken, deviceId });
     return res;
+  }
+
+  return NextResponse.json({ message: 'Aksi autentikasi tidak dikenal.' }, { status: 404 });
+}
+
+export async function PATCH(
+  req: NextRequest,
+  context: { params: Promise<{ action: string }> },
+) {
+  const csrfErr = verifyCsrf(req);
+  if (csrfErr) return csrfErr;
+
+  const { action } = await context.params;
+  if (PASSTHROUGH_AUTH_ACTIONS.has(action)) {
+    return forwardPassthroughAuth(req, action, 'PATCH');
   }
 
   return NextResponse.json({ message: 'Aksi autentikasi tidak dikenal.' }, { status: 404 });

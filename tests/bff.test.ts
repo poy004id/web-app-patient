@@ -4,6 +4,7 @@ import { refreshTokensSingleFlight } from '@/lib/bff/upstream';
 import { verifyCsrf } from '@/lib/bff/csrf';
 import { getCookiePath } from '@/lib/bff/cookies';
 import { getBffUrl } from '@/lib/api/client';
+import { PATCH as authPatch, POST as authPost } from '@/app/api/bff/auth/[action]/route';
 
 describe('BFF Single-Flight Refresh Token Rotation', () => {
   it('coalesces 5 concurrent 401 refresh calls into exactly 1 upstream request', async () => {
@@ -104,5 +105,74 @@ describe('Subpath deployment support (NEXT_PUBLIC_BASE_PATH)', () => {
     process.env.NEXT_PUBLIC_BASE_PATH = '/pasien/';
     expect(getCookiePath()).toBe('/pasien');
     expect(getBffUrl('/clinics')).toBe('/pasien/api/bff/clinics');
+  });
+});
+
+describe('BFF /api/bff/auth/[action] passthrough routing', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('forwards POST /api/bff/auth/send-otp with injected deviceId to upstream backend', async () => {
+    let capturedUrl = '';
+    let capturedBody: Record<string, unknown> = {};
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        capturedUrl = String(input);
+        capturedBody = JSON.parse(String(init?.body || '{}'));
+        return new Response(
+          JSON.stringify({ statusCode: 200, data: { cooldownSeconds: 60 } }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }),
+    );
+
+    const req = new NextRequest('http://localhost:3000/api/bff/auth/send-otp', {
+      method: 'POST',
+      headers: {
+        host: 'localhost:3000',
+        origin: 'http://localhost:3000',
+        'content-type': 'application/json',
+        'x-requested-with': 'RSA-Web',
+      },
+      body: JSON.stringify({ phone: '+6281234567890', purpose: 'register' }),
+    });
+
+    const res = await authPost(req, { params: Promise.resolve({ action: 'send-otp' }) });
+    expect(res.status).toBe(200);
+    expect(capturedUrl).toMatch(/\/auth\/send-otp$/);
+    expect(capturedBody.phone).toBe('+6281234567890');
+    expect(typeof capturedBody.deviceId).toBe('string');
+  });
+
+  it('forwards PATCH /api/bff/auth/setup-pin to upstream backend', async () => {
+    let capturedMethod = '';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        capturedMethod = String(init?.method || '');
+        return new Response(JSON.stringify({ statusCode: 200, data: { success: true } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }),
+    );
+
+    const req = new NextRequest('http://localhost:3000/api/bff/auth/setup-pin', {
+      method: 'PATCH',
+      headers: {
+        host: 'localhost:3000',
+        origin: 'http://localhost:3000',
+        'content-type': 'application/json',
+        'x-requested-with': 'RSA-Web',
+      },
+      body: JSON.stringify({ pin: '123456' }),
+    });
+
+    const res = await authPatch(req, { params: Promise.resolve({ action: 'setup-pin' }) });
+    expect(res.status).toBe(200);
+    expect(capturedMethod).toBe('PATCH');
   });
 });
